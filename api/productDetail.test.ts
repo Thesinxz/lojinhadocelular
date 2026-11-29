@@ -208,6 +208,55 @@ describe("productDetail pure helpers", () => {
     expect(guiaSchema.offers.seller.address.postalCode).toBe("79230-000");
   });
 
+  it("buildProductJsonLd inclui shippingDetails, hasMerchantReturnPolicy, areaServed e seller.@id", () => {
+    const schema = buildProductJsonLd({
+      productId: 99,
+      cleanTitle: "iPhone 16 Pro 256GB",
+      description: "Novo lacrado com garantia oficial Apple",
+      brand: "Apple",
+      sku: "B1699",
+      priceCash: 689900,
+      imageUrl: "/images/iphones/iphone-16-pro.webp",
+      isLacrado: true,
+      isAvailable: true,
+      unitAvailability: "jardim",
+    }) as {
+      offers: {
+        areaServed: Array<{ "@type": string; name: string }>;
+        shippingDetails: Array<{
+          "@type": string;
+          shippingRate: { currency: string };
+          shippingDestination: { addressCountry: string; addressRegion?: string };
+        }>;
+        hasMerchantReturnPolicy: {
+          "@type": string;
+          applicableCountry: string;
+          merchantReturnDays: number;
+          returnPolicyCategory: string;
+        };
+        seller: { "@id": string };
+      };
+    };
+
+    expect(schema.offers.seller["@id"]).toBe("https://lojinhadocelular.com/#store");
+    expect(schema.offers.areaServed.length).toBeGreaterThanOrEqual(8);
+    expect(schema.offers.areaServed.some((a) => a.name.includes("Bonito"))).toBe(true);
+    expect(schema.offers.areaServed.some((a) => a.name === "Brasil")).toBe(true);
+
+    expect(schema.offers.shippingDetails).toHaveLength(2);
+    expect(schema.offers.shippingDetails[0]["@type"]).toBe("OfferShippingDetails");
+    expect(schema.offers.shippingDetails[0].shippingRate.currency).toBe("BRL");
+    expect(schema.offers.shippingDetails[0].shippingDestination.addressRegion).toBe("MS");
+    expect(schema.offers.shippingDetails[1].shippingDestination.addressCountry).toBe("BR");
+
+    expect(schema.offers.hasMerchantReturnPolicy).toMatchObject({
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "BR",
+      merchantReturnDays: 7,
+      returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+    });
+  });
+
   it("selectRelatedProducts exclui produto atual e esgotados, priorizando categoria/marca e preço próximo", () => {
     const items = [
       {

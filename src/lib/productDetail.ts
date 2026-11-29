@@ -1,3 +1,12 @@
+import {
+  SITE_NAME,
+  SITE_URL,
+  STORE_LOCATIONS,
+  buildAbsoluteUrl,
+  buildMerchantReturnPolicy,
+  buildOfferShippingDetails,
+  buildTypedAreaServed,
+} from "@contracts/seo";
 import { resolveProductImage } from "./iphoneCatalog";
 import {
   extractProductIdFromShareSlug,
@@ -56,16 +65,16 @@ export type DerivedVariantState<V extends ProductVariantLike> = {
 
 const STORE_UNITS = {
   jardim: {
-    streetAddress: "Av. Duque de Caxias, 486",
-    locality: "Jardim",
-    postalCode: "79240-000",
-    telephone: "+55-67-99208-6012",
+    streetAddress: STORE_LOCATIONS[0].streetAddress,
+    locality: STORE_LOCATIONS[0].addressLocality,
+    postalCode: STORE_LOCATIONS[0].postalCode,
+    telephone: STORE_LOCATIONS[0].telephone,
   },
   guia_lopes: {
-    streetAddress: "Rua Macias Barbosa, 2185",
-    locality: "Guia Lopes da Laguna",
-    postalCode: "79230-000",
-    telephone: "+55-67-99820-6533",
+    streetAddress: STORE_LOCATIONS[1].streetAddress,
+    locality: STORE_LOCATIONS[1].addressLocality,
+    postalCode: STORE_LOCATIONS[1].postalCode,
+    telephone: STORE_LOCATIONS[1].telephone,
   },
 } as const;
 
@@ -405,17 +414,13 @@ export function buildProductJsonLd(
     unitDefaults.telephone,
   );
 
-  const absoluteImage = input.imageUrl
-    ? input.imageUrl.startsWith("/")
-      ? `https://lojinhadocelular.com${input.imageUrl}`
-      : input.imageUrl
-    : undefined;
+  const absoluteImage = input.imageUrl ? buildAbsoluteUrl(input.imageUrl) : undefined;
 
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     name: input.cleanTitle,
-    image: absoluteImage,
+    ...(absoluteImage ? { image: absoluteImage } : {}),
     description: input.description,
     sku: input.sku || String(input.productId),
     brand: {
@@ -426,7 +431,7 @@ export function buildProductJsonLd(
     },
     offers: {
       "@type": "Offer",
-      url: input.productUrl || `https://lojinhadocelular.com/produto/${input.productId}`,
+      url: input.productUrl || buildAbsoluteUrl(`/produto/${input.productId}`),
       priceCurrency: "BRL",
       price: (input.priceCash / 100).toFixed(2),
       priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
@@ -438,9 +443,13 @@ export function buildProductJsonLd(
       availability: input.isAvailable
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
+      areaServed: buildTypedAreaServed(),
+      shippingDetails: buildOfferShippingDetails(),
+      hasMerchantReturnPolicy: buildMerchantReturnPolicy(),
       seller: {
         "@type": "LocalBusiness",
-        name: "Lojinha do Celular",
+        "@id": `${SITE_URL}/#store`,
+        name: SITE_NAME,
         telephone,
         priceRange: "$$",
         address: {
