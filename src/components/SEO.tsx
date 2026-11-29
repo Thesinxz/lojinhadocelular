@@ -10,6 +10,28 @@ type SEOProps = {
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 };
 
+function serializeJsonLd(
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>,
+): string {
+  if (!jsonLd) return "";
+  if (Array.isArray(jsonLd)) {
+    if (jsonLd.length === 0) return "";
+    const graph = jsonLd.map((item) => {
+      if ("@context" in item) {
+        const rest = { ...item };
+        delete rest["@context"];
+        return rest;
+      }
+      return item;
+    });
+    return JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": graph,
+    });
+  }
+  return JSON.stringify(jsonLd);
+}
+
 export default function SEO({
   title,
   description,
@@ -19,11 +41,11 @@ export default function SEO({
   noindex = false,
   jsonLd,
 }: SEOProps) {
-  const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : "";
+  const jsonLdString = serializeJsonLd(jsonLd);
 
   useEffect(() => {
     // Título
-    const defaultTitle = "Lojinha do Celular — iPhones e Android em Jardim-MS";
+    const defaultTitle = "Lojinha do Celular — iPhones, Celulares & Assistência em MS";
     const fullTitle = title
       ? title.includes("Lojinha do Celular")
         ? title
@@ -33,11 +55,11 @@ export default function SEO({
 
     // Descrição
     const defaultDesc =
-      "Lojinha do Celular — iPhones lacrados e seminovos importados dos EUA com 1 ano de garantia. Xiaomi, Realme, Tecno e manutenção em celulares. Jardim-MS e Guia Lopes da Laguna.";
+      "Loja de celular, iPhones lacrados e seminovos com até 1 ano de garantia, Xiaomi, Samsung, Realme e conserto na hora. Lojas em Jardim e Guia Lopes da Laguna - MS, atendimento em Bonito, Nioaque, Bela Vista, Porto Murtinho e envio segurado para todo o Brasil. CNPJ 61.874.839/0001-43.";
     const metaDesc = description || defaultDesc;
 
     setMeta("description", metaDesc);
-    setOgMeta("og:title", title || defaultTitle);
+    setOgMeta("og:title", fullTitle);
     setOgMeta("og:description", metaDesc);
     setOgMeta("og:type", type);
 
@@ -70,8 +92,20 @@ export default function SEO({
     }
 
     if (canonicalUrl) {
-      setCanonical(canonicalUrl);
-      setOgMeta("og:url", canonicalUrl);
+      const absoluteCanonical = toAbsoluteUrl(canonicalUrl);
+      setCanonical(absoluteCanonical);
+      setOgMeta("og:url", absoluteCanonical);
+
+      if (!noindex) {
+        setHreflang("pt-BR", absoluteCanonical);
+        setHreflang("x-default", absoluteCanonical);
+      } else {
+        removeHreflang("pt-BR");
+        removeHreflang("x-default");
+      }
+    } else if (noindex) {
+      removeHreflang("pt-BR");
+      removeHreflang("x-default");
     }
 
     if (image) {
@@ -82,7 +116,7 @@ export default function SEO({
       setTwitterMeta("twitter:image", absoluteImage);
     }
 
-    setTwitterMeta("twitter:title", title || defaultTitle);
+    setTwitterMeta("twitter:title", fullTitle);
     setTwitterMeta("twitter:description", metaDesc);
 
     // Injeção de JSON-LD dinâmico
@@ -98,6 +132,12 @@ export default function SEO({
     } else if (scriptEl) {
       scriptEl.remove();
     }
+
+    return () => {
+      if (jsonLdString) {
+        document.getElementById("dynamic-jsonld")?.remove();
+      }
+    };
   }, [title, description, image, url, type, noindex, jsonLdString]);
 
   return null;
@@ -133,6 +173,12 @@ function setTwitterMeta(name: string, content: string) {
   el.setAttribute("content", content);
 }
 
+function toAbsoluteUrl(url: string): string {
+  return url.startsWith("http")
+    ? url
+    : `${window.location.origin}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 function setCanonical(url: string) {
   let el = document.querySelector(`link[rel="canonical"]`) as HTMLLinkElement | null;
   if (!el) {
@@ -140,8 +186,24 @@ function setCanonical(url: string) {
     el.setAttribute("rel", "canonical");
     document.head.appendChild(el);
   }
-  const absoluteUrl = url.startsWith("http")
-    ? url
-    : `${window.location.origin}${url.startsWith("/") ? "" : "/"}${url}`;
-  el.setAttribute("href", absoluteUrl);
+  el.setAttribute("href", toAbsoluteUrl(url));
+}
+
+function setHreflang(hreflang: string, url: string) {
+  let el = document.querySelector(
+    `link[rel="alternate"][hreflang="${hreflang}"]`,
+  ) as HTMLLinkElement | null;
+  if (!el) {
+    el = document.createElement("link");
+    el.setAttribute("rel", "alternate");
+    el.setAttribute("hreflang", hreflang);
+    document.head.appendChild(el);
+  }
+  el.setAttribute("href", toAbsoluteUrl(url));
+}
+
+function removeHreflang(hreflang: string) {
+  document
+    .querySelectorAll(`link[rel="alternate"][hreflang="${hreflang}"]`)
+    .forEach((el) => el.remove());
 }

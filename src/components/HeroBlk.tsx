@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { ArrowRight, Play } from "lucide-react";
 import { openWhatsAppModal } from "@/lib/whatsappModal";
 import { WhatsAppIcon } from "./WhatsAppIcon";
@@ -29,6 +30,8 @@ export default function HeroBlk() {
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [videoEnabled, setVideoEnabled] = useState(() => !isConstrainedConnection());
   const videoSrc = useMemo(() => getHeroVideoSrc(), []);
+  const isTrocaFacilDomain =
+    typeof window !== "undefined" && window.location.hostname.includes("trocafacil");
 
   useEffect(() => {
     if (!videoEnabled) {
@@ -162,8 +165,8 @@ export default function HeroBlk() {
           Seu próximo iPhone é aqui na Lojinha.
         </h1>
         <p className="mx-auto mt-2.5 sm:mt-4 max-w-2xl text-sm sm:text-lg md:text-xl text-white/90 drop-shadow-sm font-medium leading-relaxed">
-          iPhones lacrados e seminovos com garantia e procedência, pronta entrega e
-          assistência técnica em Jardim e Guia Lopes.
+          iPhones lacrados e seminovos com garantia e procedência, pronta entrega em Jardim,
+          Guia Lopes e região de Bonito, além de envio segurado para todo o Brasil.
         </p>
 
         {/* Botões de conversão com medidas ideais para não truncar palavras no celular */}
@@ -189,13 +192,23 @@ export default function HeroBlk() {
             <WhatsAppIcon className="h-4 w-4 fill-white" />
             <span>Falar no WhatsApp</span>
           </button>
-          <a
-            href="https://trocafacil.lojinhadocelular.com"
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
-          >
-            Avaliar meu iPhone
-          </a>
+          {isTrocaFacilDomain ? (
+            <a
+              href="https://trocafacil.lojinhadocelular.com"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
+            >
+              Avaliar meu iPhone
+            </a>
+          ) : (
+            <Link
+              to="/avaliacao"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
+            >
+              Avaliar meu iPhone
+            </Link>
+          )}
         </div>
 
         {/* Botão sutil quando o modo de economia de energia / conexão lenta impede autoplay */}

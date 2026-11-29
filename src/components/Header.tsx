@@ -25,8 +25,8 @@ export default function Header() {
 
   const navItems = [
     { to: getMainStoreUrl("/#vitrine"), label: "Vitrine" },
-    { to: "https://trocafacil.lojinhadocelular.com", label: "Avaliar Aparelho" },
-    { to: getMainStoreUrl("/#servicos"), label: "Assistência" },
+    { to: getMainStoreUrl("/assistencia-tecnica"), label: "Assistência" },
+    { to: isTrocaFacilDomain ? "/" : "/avaliacao", label: "Avaliar Aparelho" },
     { to: getMainStoreUrl("/#unidades"), label: "Unidades" },
   ];
 
@@ -191,6 +191,7 @@ export default function Header() {
                 <a
                   key={item.label}
                   href={item.to}
+                  onClick={() => setOpen(false)}
                   className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-950 transition"
                 >
                   <span>{item.label}</span>

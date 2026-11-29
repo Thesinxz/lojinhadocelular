@@ -1,5 +1,5 @@
+import type { ReactNode } from "react";
 import { OPEN_COOKIE_PREFERENCES_EVENT } from "@/components/CookieBanner";
-import { useState } from "react";
 import { Link } from "react-router";
 import {
   MapPin,
@@ -10,14 +10,67 @@ import {
   ShieldCheck,
   PackageCheck,
   CreditCard,
-  ChevronDown,
 } from "lucide-react";
 import { useShopSettings, waLink, getMainStoreUrl } from "@/lib/shop";
+
+const DEPARTMENT_LINKS = [
+  { to: "/iphones-lacrados", label: "iPhones Lacrados" },
+  { to: "/iphones-seminovos", label: "iPhones Seminovos" },
+  { to: "/celulares-android", label: "Celulares Android" },
+  { to: "/acessorios", label: "Acessórios Originais" },
+  { to: "/assistencia-tecnica", label: "Assistência Técnica" },
+  { to: "/avaliacao", label: "Avaliar meu iPhone (Troca Fácil)", badge: "Troca Fácil" },
+  { to: "/envio-para-todo-o-brasil", label: "Envio para Todo o Brasil" },
+  { to: "/privacidade", label: "Privacidade & LGPD" },
+] as const;
+
+const REGIONAL_LINKS = [
+  { to: "/loja/jardim-ms", label: "Jardim - MS" },
+  { to: "/loja/guia-lopes-da-laguna-ms", label: "Guia Lopes da Laguna - MS" },
+  { to: "/loja/bonito-ms", label: "Bonito - MS" },
+  { to: "/loja/nioaque-ms", label: "Nioaque - MS" },
+  { to: "/loja/bela-vista-ms", label: "Bela Vista - MS" },
+  { to: "/loja/porto-murtinho-ms", label: "Porto Murtinho - MS" },
+  { to: "/envio-para-todo-o-brasil", label: "Envio para Todo o Brasil" },
+] as const;
+
+function FooterRouteLink({
+  to,
+  isTrocaFacilDomain,
+  className,
+  children,
+}: {
+  to: string;
+  isTrocaFacilDomain: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  if (isTrocaFacilDomain) {
+    if (to === "/avaliacao") {
+      return (
+        <Link to="/" className={className}>
+          {children}
+        </Link>
+      );
+    }
+    return (
+      <a href={getMainStoreUrl(to)} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 export default function Footer() {
   const s = useShopSettings();
   const whatsapp = s.whatsappJardim || s.whatsappGll || "5567992086012";
-  const [isSeoOpen, setIsSeoOpen] = useState(false);
+  const isTrocaFacilDomain =
+    typeof window !== "undefined" && window.location.hostname.includes("trocafacil");
 
   return (
     <footer id="footer" className="bg-white border-t border-neutral-200/80 text-neutral-600">
@@ -275,46 +328,26 @@ export default function Footer() {
             <h4 className="font-display text-xs font-bold uppercase tracking-wider text-neutral-950 mb-3">
               Departamentos
             </h4>
-            <div className="flex flex-col gap-2.5 text-xs">
-              <a
-                href={getMainStoreUrl("/#vitrine")}
-                className="text-neutral-600 hover:text-neutral-950 transition font-medium"
-              >
-                Vitrine de Aparelhos
-              </a>
-              <a
-                href="https://trocafacil.lojinhadocelular.com"
-                className="inline-flex items-center gap-1.5 text-neutral-900 font-semibold hover:text-[#0066cc] transition"
-              >
-                <span>Avaliar meu iPhone</span>
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                  Troca Fácil
-                </span>
-              </a>
-              <a
-                href={getMainStoreUrl("/#servicos")}
-                className="text-neutral-600 hover:text-neutral-950 transition font-medium"
-              >
-                Assistência Especializada
-              </a>
-              <Link
-                to="/privacidade"
-                className="text-neutral-500 hover:text-neutral-950 transition"
-              >
-                Garantia & Procedência
-              </Link>
-              <Link
-                to="/privacidade"
-                className="text-neutral-500 hover:text-neutral-950 transition"
-              >
-                Termos de Privacidade & LGPD
-              </Link>
-              <Link
-                to="/privacidade#cookies"
-                className="text-neutral-500 hover:text-neutral-950 transition"
-              >
-                Política de Cookies
-              </Link>
+            <nav aria-label="Departamentos da loja" className="flex flex-col gap-2 text-xs">
+              {DEPARTMENT_LINKS.map((item) => (
+                <FooterRouteLink
+                  key={item.to}
+                  to={item.to}
+                  isTrocaFacilDomain={isTrocaFacilDomain}
+                  className={
+                    "badge" in item
+                      ? "inline-flex items-center gap-1.5 text-neutral-900 font-semibold hover:text-[#0066cc] transition"
+                      : "text-neutral-600 hover:text-neutral-950 transition font-medium"
+                  }
+                >
+                  <span>{item.label}</span>
+                  {"badge" in item && (
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                      {item.badge}
+                    </span>
+                  )}
+                </FooterRouteLink>
+              ))}
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_PREFERENCES_EVENT))}
@@ -322,7 +355,7 @@ export default function Footer() {
               >
                 Preferências de cookies
               </button>
-            </div>
+            </nav>
           </div>
         </div>
       </div>
@@ -351,59 +384,32 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* 4. Gaveta Retrátil de SEO Local e Cidades Atendidas */}
-      <div className="border-t border-neutral-100/80 bg-[#f9f9fb] px-4 py-3.5 sm:px-8">
+      {/* 4. Regiões Atendidas & Envio Nacional (sempre visível no DOM para navegação e indexação) */}
+      <div className="border-t border-neutral-100/80 bg-[#f9f9fb] px-4 py-5 sm:px-8">
         <div className="mx-auto max-w-6xl">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-            <p className="text-[11px] text-neutral-500">
-              Atendimento presencial em Jardim-MS e Guia Lopes da Laguna • Entrega segurada para todo o Mato Grosso do Sul
-            </p>
-            <button
-              type="button"
-              onClick={() => setIsSeoOpen(!isSeoOpen)}
-              className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-600 hover:text-neutral-950 transition"
-              aria-expanded={isSeoOpen}
-            >
-              <span>{isSeoOpen ? "Ocultar categorias de busca" : "Ver cidades atendidas e categorias de busca"}</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  isSeoOpen ? "rotate-180 text-neutral-900" : ""
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Conteúdo Retrátil de SEO Organizado */}
-          {isSeoOpen && (
-            <div className="mt-4 pt-4 border-t border-neutral-200/60 text-[11px] leading-relaxed text-neutral-500 animate-in fade-in duration-200">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <h5 className="font-bold text-neutral-800 mb-1">
-                    Aparelhos & Marcas Homologadas
-                  </h5>
-                  <p className="text-neutral-500">
-                    iPhone Lacrado na caixa, iPhone Seminovo com bateria verificada e garantia, Celulares Xiaomi, Redmi Note, POCO gamer, Samsung Galaxy, Realme, iPad e Apple Watch.
-                  </p>
-                </div>
-                <div>
-                  <h5 className="font-bold text-neutral-800 mb-1">
-                    Assistência Técnica Especializada
-                  </h5>
-                  <p className="text-neutral-500">
-                    Laboratório próprio com troca de tela na hora, troca de bateria, reparo em placa-mãe, desoxidação, conector de carga e manutenção preventiva de celulares.
-                  </p>
-                </div>
-                <div>
-                  <h5 className="font-bold text-neutral-800 mb-1">
-                    Cidades Atendidas no Mato Grosso do Sul
-                  </h5>
-                  <p className="text-neutral-500">
-                    Pronta entrega e suporte em Jardim, Guia Lopes da Laguna, Bonito, Nioaque, Bela Vista, Porto Murtinho, Caracol, Maracaju e envio seguro para todo o MS.
-                  </p>
-                </div>
-              </div>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <h4 className="font-display text-xs font-bold uppercase tracking-wider text-neutral-900">
+                Regiões Atendidas &amp; Envio Nacional
+              </h4>
+              <p className="text-[11px] text-neutral-500">
+                Lojas físicas em Jardim e Guia Lopes da Laguna - MS • Entrega regional e envio segurado para todo o Brasil
+              </p>
             </div>
-          )}
+
+            <nav aria-label="Cidades atendidas e envio nacional" className="flex flex-wrap gap-2">
+              {REGIONAL_LINKS.map((region) => (
+                <FooterRouteLink
+                  key={region.to}
+                  to={region.to}
+                  isTrocaFacilDomain={isTrocaFacilDomain}
+                  className="inline-flex items-center rounded-full border border-neutral-200/80 bg-white px-3 py-1 text-[11px] font-medium text-neutral-700 transition hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-950"
+                >
+                  {region.label}
+                </FooterRouteLink>
+              ))}
+            </nav>
+          </div>
         </div>
       </div>
 
@@ -411,19 +417,21 @@ export default function Footer() {
       <div className="border-t border-neutral-200/70 bg-white py-6 px-4 text-center text-xs text-neutral-400">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 mb-2.5">
-            <Link
+            <FooterRouteLink
               to="/privacidade"
+              isTrocaFacilDomain={isTrocaFacilDomain}
               className="hover:text-neutral-950 transition underline-offset-4 hover:underline"
             >
               Termos de Privacidade & LGPD
-            </Link>
+            </FooterRouteLink>
             <span>•</span>
-            <Link
+            <FooterRouteLink
               to="/privacidade#cookies"
+              isTrocaFacilDomain={isTrocaFacilDomain}
               className="hover:text-neutral-950 transition underline-offset-4 hover:underline"
             >
               Política de Cookies
-            </Link>
+            </FooterRouteLink>
             <span>•</span>
             <button
               type="button"
@@ -433,12 +441,13 @@ export default function Footer() {
               Preferências de cookies
             </button>
             <span>•</span>
-            <a
-              href="https://trocafacil.lojinhadocelular.com"
+            <FooterRouteLink
+              to="/avaliacao"
+              isTrocaFacilDomain={isTrocaFacilDomain}
               className="hover:text-neutral-950 transition underline-offset-4 hover:underline"
             >
               Avaliação de iPhone (Troca Fácil)
-            </a>
+            </FooterRouteLink>
           </div>
 
           <p className="font-semibold text-neutral-700 text-xs">
