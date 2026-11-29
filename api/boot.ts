@@ -17,6 +17,13 @@ import { warmUpErpCatalog } from "./erp/service";
 import { ensureTables, getPool } from "./queries/connection";
 import { isEvaluationNotificationConfigured } from "./services/evaluationNotification";
 import { isEvaluationPhotoStorageConfigured } from "./services/evaluationPhotoStorage";
+import { STATIC_INDEXABLE_ROUTES, buildAbsoluteUrl } from "../contracts/seo";
+import {
+  buildGoogleMerchantFeedXml,
+  escapeXml,
+  getCanonicalOrigin,
+  loadActiveProductsForSeo,
+} from "./lib/seoHtml";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
@@ -513,9 +520,12 @@ app.get("/api/health", async (c) => {
 
 // SEO: robots.txt
 app.get("/robots.txt", c => {
-  const origin = new URL(c.req.url).origin;
+  const origin = getCanonicalOrigin(c);
   return c.text(`User-agent: *
 Allow: /
+Allow: /images/
+Allow: /mockups/
+Allow: /feed/google-merchant.xml
 Disallow: /admin
 Disallow: /admin/
 Disallow: /api/trpc/admin.
@@ -545,98 +555,40 @@ app.get("/termos-e-privacidade", c => c.redirect("/privacidade", 301));
 app.get("/lgpd", c => c.redirect("/privacidade", 301));
 app.get("/cookies", c => c.redirect("/privacidade", 301));
 
-// SEO: sitemap.xml dinâmico com suporte a Google Images
+// SEO: sitemap.xml dinâmico com suporte a Google Images e URLs canônicas
 app.get("/sitemap.xml", async c => {
-  const origin = new URL(c.req.url).origin;
+  const origin = getCanonicalOrigin(c);
   try {
-    const staticPaths = [
-      { path: "/", priority: "1.0", freq: "daily" },
-      { path: "/avaliacao", priority: "0.9", freq: "weekly" },
-      { path: "/privacidade", priority: "0.5", freq: "monthly" },
-    ];
+    const products = await loadActiveProductsForSeo();
 
-    let productUrls: { loc: string; lastmod?: string; title?: string; image?: string }[] = [];
+    const staticXml = STATIC_INDEXABLE_ROUTES.map(
+      route => `  <url>
+    <loc>${escapeXml(buildAbsoluteUrl(route.path, origin))}</loc>
+    <changefreq>${route.changefreq}</changefreq>
+    <priority>${route.priority}</priority>
+  </url>`,
+    ).join("\n");
 
-    if (env.erpCatalogEnabled) {
-      const { getErpCatalog } = await import("./erp/service");
-      const catalog = await getErpCatalog();
-      if (catalog.status === "ok") {
-        productUrls = catalog.products
-          .filter(p => p.active !== false)
-          .map(p => {
-            const rawImg = p.imageUrl || (p.variants && p.variants[0]?.imageUrl);
-            const absoluteImg = rawImg
-              ? (rawImg.startsWith("http") ? rawImg : `${origin}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`)
-              : undefined;
-            return {
-              loc: `${origin}/produto/${p.id || p.externalId}`,
-              lastmod: new Date().toISOString().split("T")[0],
-              title: p.name,
-              image: absoluteImg,
-            };
-          });
-      }
-    }
-
-    if (productUrls.length === 0) {
-      const { getDb } = await import("./queries/connection");
-      const db = getDb();
-      const allProducts = await db.query.products.findMany({
-        where: (p, { eq }) => eq(p.active, true),
-      });
-      productUrls = allProducts.map(p => {
-        const rawImg = p.imageUrl;
-        const absoluteImg = rawImg
-          ? (rawImg.startsWith("http") ? rawImg : `${origin}${rawImg.startsWith("/") ? "" : "/"}${rawImg}`)
-          : undefined;
-        return {
-          loc: `${origin}/produto/${p.id}`,
-          lastmod: new Date(p.createdAt).toISOString().split("T")[0],
-          title: p.name,
-          image: absoluteImg,
-        };
-      });
-    }
-
-    const escapeXml = (unsafe: string) =>
-      unsafe.replace(/[<>&'"]/g, char => {
-        switch (char) {
-          case "<": return "&lt;";
-          case ">": return "&gt;";
-          case "&": return "&amp;";
-          case "'": return "&apos;";
-          case '"': return "&quot;";
-          default: return char;
-        }
-      });
+    const productsXml = products
+      .map(p => {
+        const loc = buildAbsoluteUrl(`/produto/${p.slug}`, origin);
+        const imageLoc = buildAbsoluteUrl(p.imageUrl, origin);
+        return `  <url>
+    <loc>${escapeXml(loc)}</loc>
+    <lastmod>${p.lastmod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>${escapeXml(imageLoc)}</image:loc>
+      <image:title>${escapeXml(p.cleanTitle)} - Lojinha do Celular Jardim MS</image:title>
+    </image:image>
+  </url>`;
+      })
+      .join("\n");
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${staticPaths
-  .map(
-    p => `  <url>
-    <loc>${origin}${p.path}</loc>
-    <changefreq>${p.freq}</changefreq>
-    <priority>${p.priority}</priority>
-  </url>`
-  )
-  .join("\n")}
-${productUrls
-  .map(
-    p => `  <url>
-    <loc>${p.loc}</loc>
-    ${p.lastmod ? `<lastmod>${p.lastmod}</lastmod>` : ""}
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>${
-      p.image
-        ? `\n    <image:image>\n      <image:loc>${escapeXml(p.image)}</image:loc>${
-            p.title ? `\n      <image:title>${escapeXml(p.title)} - Lojinha do Celular Jardim MS</image:title>` : ""
-          }\n    </image:image>`
-        : ""
-    }
-  </url>`
-  )
-  .join("\n")}
+${staticXml}${productsXml ? `\n${productsXml}` : ""}
 </urlset>`;
 
     return c.text(xml, 200, {
@@ -645,6 +597,22 @@ ${productUrls
   } catch (err) {
     console.error("Erro ao gerar sitemap:", err);
     return c.text("Error generating sitemap", 500);
+  }
+});
+
+// SEO: Feed XML Google Merchant Center (RSS 2.0)
+app.get("/feed/google-merchant.xml", async c => {
+  const origin = getCanonicalOrigin(c);
+  try {
+    const products = await loadActiveProductsForSeo();
+    const xml = buildGoogleMerchantFeedXml(products, origin);
+    return c.text(xml, 200, {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=900, stale-while-revalidate=3600",
+    });
+  } catch (err) {
+    console.error("Erro ao gerar feed Google Merchant:", err);
+    return c.text("Error generating merchant feed", 500);
   }
 });
 
