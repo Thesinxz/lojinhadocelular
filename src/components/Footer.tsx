@@ -20,7 +20,7 @@ const DEPARTMENT_LINKS = [
   { to: "/acessorios", label: "Acessórios Originais" },
   { to: "/assistencia-tecnica", label: "Assistência Técnica" },
   { to: "/avaliacao", label: "Avaliar meu iPhone (Troca Fácil)", badge: "Troca Fácil" },
-  { to: "/envio-para-todo-o-brasil", label: "Envio para Todo o Brasil" },
+  { to: "/envio-para-todo-brasil", label: "Envio para Todo o Brasil" },
   { to: "/privacidade", label: "Privacidade & LGPD" },
 ] as const;
 
@@ -31,7 +31,7 @@ const REGIONAL_LINKS = [
   { to: "/loja/nioaque-ms", label: "Nioaque - MS" },
   { to: "/loja/bela-vista-ms", label: "Bela Vista - MS" },
   { to: "/loja/porto-murtinho-ms", label: "Porto Murtinho - MS" },
-  { to: "/envio-para-todo-o-brasil", label: "Envio para Todo o Brasil" },
+  { to: "/envio-para-todo-brasil", label: "Envio para Todo o Brasil" },
 ] as const;
 
 function FooterRouteLink({
