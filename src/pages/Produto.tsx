@@ -16,7 +16,13 @@ import {
   Copy,
   Scale,
   Check,
+  Truck,
 } from "lucide-react";
+import {
+  CATEGORY_PAGES,
+  buildAbsoluteUrl,
+  buildBreadcrumbJsonLd,
+} from "@contracts/seo";
 import { trpc, type ProductWithVariants, type RouterOutputs } from "@/providers/trpc";
 import {
   formatBRL,
@@ -363,6 +369,26 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
         })
       : undefined;
 
+  const categoryPage = product
+    ? CATEGORY_PAGES.find((c) => c.categoryFilter === product.category)
+    : undefined;
+
+  const seoJsonLd = productJsonLd
+    ? [
+        productJsonLd,
+        buildBreadcrumbJsonLd([
+          { name: "Início", path: "/" },
+          ...(categoryPage
+            ? [{ name: categoryPage.label, path: categoryPage.path }]
+            : []),
+          {
+            name: cleanTitle || product?.name || "Produto",
+            path: prodPath || `/produto/${product?.id ?? ""}`,
+          },
+        ]),
+      ]
+    : undefined;
+
   const trackInterestMutation = trpc.shop.trackInterest.useMutation();
   const trackInterest = () => {
     if (isDemo || !product) return;
@@ -517,8 +543,8 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
         title={prodTitle}
         description={prodDesc}
         image={activeImage}
-        url={prodUrl}
-        jsonLd={productJsonLd}
+        url={buildAbsoluteUrl(prodPath || "/")}
+        jsonLd={seoJsonLd}
       />
 
       <div className="max-w-5xl mx-auto">
@@ -977,6 +1003,23 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
                 <span>
                   {s.warrantyBadgeText || "Garantia de até 1 ano e procedência verificada."}
                 </span>
+              </div>
+
+              <div className="mt-3 flex items-start gap-2.5 rounded-2xl border border-neutral-200/80 bg-[#fbfbfd] p-3.5 text-xs text-neutral-600">
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#0066cc]" />
+                <div className="leading-relaxed">
+                  <span className="font-semibold text-[#1d1d1f]">
+                    Pronta entrega em Jardim e Guia Lopes - MS
+                  </span>
+                  , entrega rápida na região de Bonito, Nioaque, Bela Vista e Porto Murtinho e{" "}
+                  <Link
+                    to="/envio-para-todo-brasil"
+                    className="font-semibold text-[#0066cc] hover:underline underline-offset-4"
+                  >
+                    envio segurado para todo o Brasil
+                  </Link>{" "}
+                  com vídeo do IMEI antes da postagem.
+                </div>
               </div>
             </div>
           </div>

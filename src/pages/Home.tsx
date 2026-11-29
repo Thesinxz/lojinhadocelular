@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   Search,
   ArrowUpDown,
@@ -20,10 +20,18 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import {
+  HOME_SEO,
+  HOME_FAQS,
+  CATEGORY_PAGES,
+  buildGlobalGraphJsonLd,
+  buildFaqJsonLd,
+} from "@contracts/seo";
 import HeroBlk from "@/components/HeroBlk";
 import ProductCard from "@/components/ProductCard";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
 import SEO from "@/components/SEO";
+import RegionalLinksSection from "@/components/seo/RegionalLinksSection";
 import { trpc, type ProductWithVariants } from "@/providers/trpc";
 import SocialProofStrip from "@/components/SocialProofStrip";
 import { useShopSettings, sortProducts, type SortOption, waLink } from "@/lib/shop";
@@ -47,42 +55,12 @@ import {
   sliceVitrineBatch,
 } from "@/lib/vitrineFilters";
 
-const FAQ_ITEMS = [
-  {
-    question: "Quais marcas de celulares e produtos vocês vendem?",
-    answer:
-      "Trabalhamos com a linha completa de Apple iPhones (lacrados na caixa e seminovos premium com procedência), tablets iPad, e os principais smartphones Android do mercado: Xiaomi, Redmi Note, linha gamer POCO, Samsung Galaxy e Realme. Também temos carregadores originais homologados pela Anatel, cabos, capinhas anti-impacto, películas e fones de ouvido.",
-  },
-  {
-    question: "Os iPhones seminovos possuem garantia e procedência garantida?",
-    answer:
-      "Sim! Todos os nossos iPhones seminovos são importados diretamente dos EUA, passam por uma rigorosa revisão técnica de mais de 30 itens e contam com até 1 ano de garantia com procedência e bateria verificada com alta saúde. Nossa empresa é formalizada sob o CNPJ 61.874.839/0001-43.",
-  },
-  {
-    question: "Vocês fazem conserto de celular e troca de tela na hora?",
-    answer:
-      "Sim! Contamos com assistência técnica e laboratório próprio com técnicos certificados em Jardim-MS e Guia Lopes da Laguna. Realizamos troca de tela na hora, troca de bateria, reparo em placa-mãe, desoxidação após contato com água, conector de carga e restauração de Face ID, sempre utilizando peças de altíssima qualidade com garantia.",
-  },
-  {
-    question: "Como funciona a Troca Fácil (Trade-in) do meu celular usado?",
-    answer:
-      "Você pode entregar o seu smartphone usado (iPhone ou Android) como entrada para abater no valor de um aparelho novo ou seminovo. Você pode fazer a pré-avaliação online em nosso site no botão 'Avaliar Aparelho' ou vir até nossa loja física para uma avaliação rápida e justa.",
-  },
-  {
-    question: "A Lojinha do Celular entrega em quais cidades do Mato Grosso do Sul?",
-    answer:
-      "Oferecemos pronta entrega imediata via motoboy em Jardim-MS e Guia Lopes da Laguna-MS. Também enviamos de forma rápida e segurada para Bonito, Nioaque, Porto Murtinho, Bela Vista, Caracol e todas as cidades do estado do Mato Grosso do Sul.",
-  },
-  {
-    question: "Quais são as opções de pagamento e parcelamento?",
-    answer:
-      "Aceitamos pagamento via Pix à vista com desconto especial, além de parcelamento no cartão de crédito em até 21x com taxas justas e transparentes. Você também pode dar uma entrada no Pix e parcelar o valor restante no cartão.",
-  },
-];
-
 export default function Home() {
   const s = useShopSettings();
   const whatsapp = s.whatsappJardim || s.whatsappGll || "5567992086012";
+  const isTrocaFacilDomain =
+    typeof window !== "undefined" &&
+    window.location.hostname.includes("trocafacil");
 
   const [searchParams, setSearchParams] = useSearchParams();
   const urlFilters = useMemo(
@@ -94,7 +72,6 @@ export default function Home() {
     () => countSecondaryFilters(urlFilters) > 0,
   );
   const [visibleCount, setVisibleCount] = useState(VITRINE_BATCH_SIZE);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
 
   const filterState: VitrineFilterState = useMemo(
     () => ({
@@ -145,19 +122,8 @@ export default function Home() {
     setVisibleCount(VITRINE_BATCH_SIZE);
   };
 
-  const faqJsonLd = useMemo(
-    () => ({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: FAQ_ITEMS.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: item.answer,
-        },
-      })),
-    }),
+  const seoJsonLd = useMemo(
+    () => [buildGlobalGraphJsonLd(), buildFaqJsonLd(HOME_FAQS)],
     [],
   );
 
@@ -222,9 +188,9 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-[#fbfbfd] text-[#1d1d1f]">
       <SEO
-        title="Loja de Celular, Conserto, iPhones & Assistência Técnica"
-        description="Loja de celular e assistência técnica especializada em Jardim e Guia Lopes da Laguna - MS. Venda de iPhone (lacrados e seminovos com até 1 ano de garantia), Android (Xiaomi, Redmi, POCO, Samsung, Realme, iPad) e Acessórios. Conserto de celular com troca de tela e bateria na hora. CNPJ: 61.874.839/0001-43. WhatsApp: (67) 99208-6012."
-        jsonLd={faqJsonLd}
+        title={HOME_SEO.title}
+        description={HOME_SEO.description}
+        jsonLd={seoJsonLd}
       />
 
       {/* 1. HERO COM VÍDEO E PROVA SOCIAL */}
@@ -586,12 +552,21 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <a
-            href="https://trocafacil.lojinhadocelular.com"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#1d1d1f] px-6 py-3 font-display text-sm font-semibold text-white transition hover:bg-neutral-800 shadow-sm"
-          >
-            Avaliar meu aparelho <ArrowRight className="h-4 w-4" />
-          </a>
+          {isTrocaFacilDomain ? (
+            <a
+              href="https://trocafacil.lojinhadocelular.com"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#1d1d1f] px-6 py-3 font-display text-sm font-semibold text-white transition hover:bg-neutral-800 shadow-sm"
+            >
+              Avaliar meu aparelho <ArrowRight className="h-4 w-4" />
+            </a>
+          ) : (
+            <Link
+              to="/avaliacao"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#1d1d1f] px-6 py-3 font-display text-sm font-semibold text-white transition hover:bg-neutral-800 shadow-sm"
+            >
+              Avaliar meu aparelho <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
         </div>
       </section>
 
@@ -610,18 +585,27 @@ export default function Home() {
                 Reparos em iPhone, Xiaomi, Realme, Tecno e outras marcas com peças de qualidade e agilidade.
               </p>
             </div>
-            <a
-              href={waLink(
-                whatsapp,
-                "Olá! Gostaria de fazer um orçamento de assistência técnica na Lojinha do Celular.",
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 self-start rounded-full border border-neutral-200 bg-neutral-50 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-100 md:self-auto"
-            >
-              <Wrench className="h-4 w-4 text-neutral-600" />
-              <span>Pedir orçamento</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+              <Link
+                to="/assistencia-tecnica"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#0066cc]/25 bg-[#eef5ff] px-5 py-2.5 text-xs font-semibold text-[#0066cc] transition hover:bg-[#e0eeff]"
+              >
+                <span>Ver assistência técnica</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <a
+                href={waLink(
+                  whatsapp,
+                  "Olá! Gostaria de fazer um orçamento de assistência técnica na Lojinha do Celular.",
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-100"
+              >
+                <Wrench className="h-4 w-4 text-neutral-600" />
+                <span>Pedir orçamento</span>
+              </a>
+            </div>
           </div>
 
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -820,8 +804,34 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          {/* Links diretos para páginas de categoria e envio nacional */}
+          <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-6">
+            <span className="mr-1 text-xs font-bold uppercase tracking-wider text-neutral-400">
+              Explorar categorias:
+            </span>
+            {CATEGORY_PAGES.map((cat) => (
+              <Link
+                key={cat.path}
+                to={cat.path}
+                className="inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-[#fbfbfd] px-3.5 py-1.5 text-xs font-semibold text-[#1d1d1f] transition hover:border-[#0066cc] hover:text-[#0066cc]"
+              >
+                <span>{cat.label}</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            ))}
+            <Link
+              to="/envio-para-todo-brasil"
+              className="inline-flex items-center gap-1 rounded-full border border-[#0066cc]/25 bg-[#eef5ff] px-3.5 py-1.5 text-xs font-semibold text-[#0066cc] transition hover:bg-[#e0eeff]"
+            >
+              <span>Envio para todo o Brasil</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
         </div>
       </section>
+
+      <RegionalLinksSection />
 
       {/* 7. PERGUNTAS FREQUENTES (FAQ) & RICH SNIPPETS GOOGLE */}
       <section className="border-t border-neutral-200/80 bg-[#fbfbfd]">
@@ -839,36 +849,22 @@ export default function Home() {
           </div>
 
           <div className="mt-10 space-y-3">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openFaqIndex === idx;
-              return (
-                <div
-                  key={idx}
-                  className="rounded-2xl border border-neutral-200/80 bg-white shadow-xs overflow-hidden transition-all duration-200"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between p-5 text-left transition hover:bg-neutral-50/60 cursor-pointer"
-                    aria-expanded={isOpen}
-                  >
-                    <span className="font-display text-sm sm:text-base font-bold text-neutral-900 pr-4">
-                      {item.question}
-                    </span>
-                    <ChevronDown
-                      className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform duration-200 ${
-                        isOpen ? "rotate-180 text-neutral-900" : ""
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-neutral-600 leading-relaxed border-t border-neutral-100 animate-in fade-in">
-                      {item.answer}
-                    </div>
-                  )}
+            {HOME_FAQS.map((item) => (
+              <details
+                key={item.question}
+                className="group overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-xs transition-all duration-200"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between p-5 text-left transition hover:bg-neutral-50/60 [&::-webkit-details-marker]:hidden">
+                  <span className="font-display text-sm sm:text-base font-bold text-neutral-900 pr-4">
+                    {item.question}
+                  </span>
+                  <ChevronDown className="h-5 w-5 shrink-0 text-neutral-500 transition-transform duration-200 group-open:rotate-180 group-open:text-neutral-900" />
+                </summary>
+                <div className="border-t border-neutral-100 px-5 pb-5 pt-3 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                  {item.answer}
                 </div>
-              );
-            })}
+              </details>
+            ))}
           </div>
 
           <div className="mt-8 text-center">

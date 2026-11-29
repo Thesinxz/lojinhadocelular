@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useRef, type ChangeEvent } from "react";
 import { ArrowLeft } from "lucide-react";
+import { buildAbsoluteUrl, buildBreadcrumbJsonLd } from "@contracts/seo";
 import SEO from "@/components/SEO";
 import { useShopSettings, waLink, getMainStoreUrl } from "@/lib/shop";
 import { trpc } from "@/providers/trpc";
@@ -612,8 +613,13 @@ export default function TradeIn() {
   return (
     <main className="min-h-[100dvh] overflow-x-hidden [overflow-x:clip] bg-[#fbfbfd] text-[#1d1d1f]">
       <SEO
-        title="Troca Fácil | Avaliação de iPhone com Segurança — Lojinha do Celular"
-        description="Receba uma pré-avaliação rápida e transparente para vender ou trocar seu iPhone na Lojinha do Celular."
+        title="Troca Fácil | Avalie seu iPhone em Jardim, Guia Lopes, Bonito e MS"
+        description="Faça a pré-avaliação online do seu iPhone usado na hora e use como entrada em Jardim, Guia Lopes da Laguna, Bonito, Nioaque, Bela Vista, Porto Murtinho (MS) e compras com envio para todo o Brasil."
+        url={buildAbsoluteUrl("/avaliacao")}
+        jsonLd={buildBreadcrumbJsonLd([
+          { name: "Início", path: "/" },
+          { name: "Troca Fácil", path: "/avaliacao" },
+        ])}
       />
 
       {/* Barra de Progresso Fina no Topo */}

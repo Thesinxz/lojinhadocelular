@@ -132,6 +132,7 @@ export default function Comparar() {
       <SEO
         title="Comparar aparelhos"
         description="Compare iPhones e celulares lado a lado na Lojinha do Celular."
+        noindex={true}
       />
       <div className="flex items-end justify-between gap-3">
         <div>

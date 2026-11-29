@@ -18,6 +18,10 @@ const TvMode = lazy(() => import("./pages/TvMode"));
 const AdminApp = lazy(() => import("./pages/admin/AdminApp"));
 const Comparar = lazy(() => import("./pages/Comparar"));
 const Privacidade = lazy(() => import("./pages/Privacidade"));
+const RegionalLanding = lazy(() => import("./pages/RegionalLanding"));
+const AssistenciaTecnica = lazy(() => import("./pages/AssistenciaTecnica"));
+const CategoriaLanding = lazy(() => import("./pages/CategoriaLanding"));
+const EnvioBrasil = lazy(() => import("./pages/EnvioBrasil"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const WelcomePopup = lazy(() => import("./components/WelcomePopup"));
 const CartDrawer = lazy(() => import("./components/CartDrawer"));
@@ -185,6 +189,25 @@ export default function App() {
                 <Route
                   path="/catalogo"
                   element={<Navigate to="/#vitrine" replace />}
+                />
+                <Route path="/loja/:slug" element={<RegionalLanding />} />
+                <Route path="/assistencia-tecnica" element={<AssistenciaTecnica />} />
+                <Route path="/envio-para-todo-brasil" element={<EnvioBrasil />} />
+                <Route
+                  path="/iphones-lacrados"
+                  element={<CategoriaLanding path="/iphones-lacrados" />}
+                />
+                <Route
+                  path="/iphones-seminovos"
+                  element={<CategoriaLanding path="/iphones-seminovos" />}
+                />
+                <Route
+                  path="/celulares-android"
+                  element={<CategoriaLanding path="/celulares-android" />}
+                />
+                <Route
+                  path="/acessorios"
+                  element={<CategoriaLanding path="/acessorios" />}
                 />
                 <Route path="/produto/:id" element={<Produto />} />
                 <Route path="/comparar" element={<Comparar />} />
