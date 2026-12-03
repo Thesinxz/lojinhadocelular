@@ -10,10 +10,17 @@ import {
   resolveDevicePrice,
   resolveIphoneModel,
 } from "./engine";
+import { TARGET_STORE_VALUES } from "./tables";
 
-import type { PriceListColor, PriceListModel, PriceListRow } from "@contracts/valuation";
+import type { ValuationConfig } from "@contracts/types";
+import type {
+  PriceListColor,
+  PriceListModel,
+  PriceListRow,
+  StaffPriceModel,
+} from "@contracts/valuation";
 
-export type { PriceListColor, PriceListModel, PriceListRow };
+export type { PriceListColor, PriceListModel, PriceListRow, StaffPriceModel };
 
 function evaluatedModelKeys(): Set<string> {
   const keys = new Set<string>();
@@ -58,4 +65,78 @@ export function buildPriceList(customBasePrices: Record<string, number> = {}): P
     });
   }
   return list;
+}
+
+/** Tabela de preços efetivos (somente leitura) para consulta da equipe de atendimento. */
+export function buildStaffPriceTable(config: ValuationConfig): StaffPriceModel[] {
+  const evaluated = evaluatedModelKeys();
+  const seen = new Set<string>();
+  const custom = config.customBasePrices ?? {};
+  const modelRepairs = config.adjustments?.modelRepairs ?? {};
+  const list: StaffPriceModel[] = [];
+
+  for (const spec of IPHONE_CATALOG) {
+    const key = resolveIphoneModel(spec.name)?.key;
+    if (!key || !evaluated.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    list.push({
+      key,
+      name: spec.name,
+      year: spec.year,
+      rows: spec.capacities.map((capacity) => {
+        const resolved = resolveDevicePrice(spec.name, capacity, undefined, custom);
+        const price = Number((resolved.base + resolved.storageBonus).toFixed(2));
+        return {
+          capacity,
+          price,
+          source: resolved.source,
+          colors: spec.colors.map((color) => {
+            const r = resolveDevicePrice(spec.name, capacity, color.name, custom);
+            const colorPrice = Number((r.base + r.storageBonus).toFixed(2));
+            return {
+              name: color.name,
+              hex: color.hex,
+              price: colorPrice,
+              hasCustomPrice: Math.abs(colorPrice - price) >= 0.01,
+            };
+          }),
+        };
+      }),
+      repairs: { ...(modelRepairs[key] ?? {}) },
+    });
+  }
+  return list;
+}
+
+/** Modelos elegíveis como aparelho de destino na troca, do mais novo ao mais antigo. */
+export function listTargetModelNames(): string[] {
+  const targetKeys = new Set<string>();
+  for (const rawKey of Object.keys(TARGET_STORE_VALUES)) {
+    const k = resolveIphoneModel(rawKey)?.key;
+    if (k) targetKeys.add(k);
+  }
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const spec of IPHONE_CATALOG) {
+    const key = resolveIphoneModel(spec.name)?.key;
+    if (!key || !targetKeys.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    names.push(spec.name);
+  }
+  for (const rawKey of Object.keys(TARGET_STORE_VALUES)) {
+    const key = resolveIphoneModel(rawKey)?.key;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const formatted = rawKey
+      .split(/\s+/)
+      .map((part) => {
+        if (part === "iphone") return "iPhone";
+        if (part === "xr" || part === "xs" || part === "se") return part.toUpperCase();
+        if (/^\d+e$/.test(part)) return part;
+        return part.charAt(0).toUpperCase() + part.slice(1);
+      })
+      .join(" ");
+    names.push(formatted);
+  }
+  return names;
 }

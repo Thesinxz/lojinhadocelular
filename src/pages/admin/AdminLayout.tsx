@@ -7,6 +7,7 @@ import {
   Bell,
   BellOff,
   BellRing,
+  Calculator,
   Download,
   Eye,
   Home,
@@ -49,6 +50,7 @@ interface BeforeInstallPromptEvent extends Event {
 const NAV_ITEMS: NavItem[] = [
   { to: "/admin", label: "Início", icon: Home, end: true },
   { to: "/admin/avaliacoes", label: "Avaliações", icon: Smartphone },
+  { to: "/admin/tabela-precos", label: "Tabela de preços", icon: Calculator, cap: "evaluations.manage" },
   { to: "/admin/produtos", label: "Produtos", icon: Package },
   { to: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/admin/acessos", label: "Acessos", icon: Eye, cap: "settings.manage" },
@@ -60,6 +62,7 @@ const NAV_ITEMS: NavItem[] = [
 
 const PAGE_TITLES: { prefix: string; title: string }[] = [
   { prefix: "/admin/avaliacoes", title: "Avaliações" },
+  { prefix: "/admin/tabela-precos", title: "Tabela de preços" },
   { prefix: "/admin/produtos", title: "Produtos" },
   { prefix: "/admin/relatorios", title: "Relatórios" },
   { prefix: "/admin/acessos", title: "Acessos ao site" },

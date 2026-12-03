@@ -2,8 +2,8 @@ import { getGradeBadgeConfig } from "../src/lib/iphoneKeys";
 import { describe, it, expect } from "vitest";
 import {
   evaluateDevice,
+  findReferenceDevicePrice,
   formatBRL,
-  
   getReferenceVariationKey,
   getCustomBasePriceMatch,
 } from "./valuation/engine";
@@ -31,7 +31,8 @@ describe("valuationEngine", () => {
     expect(result.grade).toBe("A+");
     expect(result.score).toBeGreaterThanOrEqual(90);
     expect(result.loyaltyBonusApplied).toBe(true);
-    expect(result.minEstimatedValue).toBeGreaterThanOrEqual(4400);
+    expect(result.basePrice).toBe(4159.5);
+    expect(result.minEstimatedValue).toBeGreaterThanOrEqual(4200);
     expect(result.maxEstimatedValue).toBeGreaterThan(result.minEstimatedValue);
     expect(result.targetModelName).toBe("iPhone 17 Pro Max");
     expect(result.minTradeDelta).toBeDefined();
@@ -68,7 +69,7 @@ describe("valuationEngine", () => {
       visualCondition: "Parece novo, sem marcas",
       batteryPercent: 95,
     });
-    expect(r16pm_256.basePrice).toBe(4100);
+    expect(r16pm_256.basePrice).toBe(4038.05);
 
     // iPhone 14 Pro Max 1TB
     const r14pm_1tb = evaluateDevice({
@@ -77,7 +78,7 @@ describe("valuationEngine", () => {
       visualCondition: "Parece novo, sem marcas",
       batteryPercent: 95,
     });
-    expect(r14pm_1tb.basePrice).toBe(3000);
+    expect(r14pm_1tb.basePrice).toBe(2428.91);
 
     // iPhone XS Max 256GB e 512GB
     const rxs = evaluateDevice({
@@ -114,7 +115,7 @@ describe("valuationEngine", () => {
       visualCondition: "Parece novo, sem marcas",
       batteryPercent: 95,
     });
-    expect(r16p_512.basePrice).toBe(3550);
+    expect(r16p_512.basePrice).toBe(3279.03);
 
     // iPhone 17 512GB
     const r17_512 = evaluateDevice({
@@ -337,13 +338,13 @@ describe("valuationEngine", () => {
     // 2. Testa correspondência de capacidades com e sem espaços ("128 GB" vs "128GB")
     const matchWithSpace = findReferenceDevicePrice("iPhone 14", "128 GB");
     expect(matchWithSpace).not.toBeNull();
-    expect(matchWithSpace?.priceBrl).toBe(1500);
+    expect(matchWithSpace?.priceBrl).toBe(1609.14);
 
     const matchWithoutSpace = findReferenceDevicePrice("iPhone 14", "128GB");
     expect(matchWithoutSpace).not.toBeNull();
-    expect(matchWithoutSpace?.priceBrl).toBe(1500);
+    expect(matchWithoutSpace?.priceBrl).toBe(1609.14);
 
-    // 3. Testa que iPhone 14 avalia na faixa correta (~R$ 1.500) e não R$ 4.000
+    // 3. Testa que iPhone 14 avalia na faixa correta (~R$ 1.609,14) e não R$ 4.000
     const evalIphone14 = evaluateDevice({
       model: "iPhone 14",
       storage: "128 GB",
@@ -362,9 +363,35 @@ describe("valuationEngine", () => {
       hasBox: "Não sei",
     });
 
-    expect(evalIphone14.basePrice).toBe(1500);
-    expect(evalIphone14.minEstimatedValue).toBeGreaterThanOrEqual(1400);
-    expect(evalIphone14.maxEstimatedValue).toBeLessThanOrEqual(1800);
+    expect(evalIphone14.basePrice).toBe(1609.14);
+    expect(evalIphone14.minEstimatedValue).toBeGreaterThanOrEqual(1500);
+    expect(evalIphone14.maxEstimatedValue).toBeLessThanOrEqual(1900);
+  });
+
+  it("aplica os 18 valores SEMINOVOS (85% | Miami -> PY 9%) das linhas iPhone 14, 15 e 16", () => {
+    const expected: Array<[string, string, number]> = [
+      ["iPhone 14", "128GB", 1609.14],
+      ["iPhone 14 Plus", "128GB", 1821.68],
+      ["iPhone 14 Pro", "128GB", 2216.37],
+      ["iPhone 14 Pro", "256GB", 2307.47],
+      ["iPhone 14 Pro Max", "128GB", 2428.91],
+      ["iPhone 14 Pro Max", "256GB", 2611.11],
+      ["iPhone 15", "128GB", 2277.12],
+      ["iPhone 15 Plus", "128GB", 2428.91],
+      ["iPhone 15 Pro", "128GB", 2702.15],
+      ["iPhone 15 Pro", "256GB", 2884.35],
+      ["iPhone 15 Pro Max", "256GB", 3248.68],
+      ["iPhone 15 Pro Max", "512GB", 3370.13],
+      ["iPhone 16", "128GB", 3036.14],
+      ["iPhone 16 Plus", "128GB", 3127.24],
+      ["iPhone 16 Pro", "128GB", 3279.03],
+      ["iPhone 16 Pro", "256GB", 3461.23],
+      ["iPhone 16 Pro Max", "256GB", 4038.05],
+      ["iPhone 16 Pro Max", "512GB", 4159.5],
+    ];
+    for (const [model, capacity, priceBrl] of expected) {
+      expect(findReferenceDevicePrice(model, capacity, "Black")?.priceBrl).toBe(priceBrl);
+    }
   });
 });
 

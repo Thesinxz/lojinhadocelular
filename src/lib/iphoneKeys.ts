@@ -115,6 +115,17 @@ export function formatBRL(value: number): string {
   }).format(value);
 }
 
+/** Formata valor em R$ preservando centavos quando houver (ex.: R$ 1.609,14). */
+export function formatBRLPrecise(value: number): string {
+  const hasCents = Math.abs(value - Math.round(value)) >= 0.005;
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: hasCents ? 2 : 0,
+  }).format(value);
+}
+
 export function getGradeBadgeConfig(grade: ValuationGrade): {
   label: string;
   badgeBg: string;

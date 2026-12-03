@@ -117,6 +117,7 @@ export default function AdminSettings() {
       utils.admin.getSettings.invalidate();
       utils.shop.settings.invalidate();
       utils.admin.evaluationConfig.invalidate();
+      utils.admin.referencePriceTable.invalidate();
       setSaveError(null);
       setSaved(true);
       toast.success("Configurações salvas.");

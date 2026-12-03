@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
+import { can } from "@contracts/permissions";
 import { DEFECT_KEYS, SETTING_KEYS, type ValuationConfig } from "@contracts/types";
 import { declaredLojinhaPurchase, loyaltyApplies } from "@contracts/loyalty";
 import { adminProcedure } from "./middleware";
@@ -11,7 +12,7 @@ import { assertCan } from "./permissions";
 import { getSingleSetting } from "./services/settingsStore";
 import { findEvaluationById, type EvaluationRecord } from "./services/evaluationStore";
 import { buildAdminWhatsAppMessage, evaluateDevice, parseValuationConfig } from "./valuation/engine";
-import { buildPriceList } from "./valuation/priceList";
+import { buildPriceList, buildStaffPriceTable, listTargetModelNames } from "./valuation/priceList";
 import type { ValuationInput } from "@contracts/valuation";
 
 export async function loadValuationConfig(): Promise<ValuationConfig> {
@@ -61,26 +62,43 @@ export const valuationProcedures = {
       return buildPriceList(input.customBasePrices);
     }),
 
-  /** Simulador: quanto o motor ofereceria com os números em edição, e com os salvos. */
+  /** Tabela de preços de referência (somente leitura) para consulta da equipe de avaliações. */
+  referencePriceTable: adminProcedure.query(async ({ ctx }) => {
+    assertCan(ctx.user, "evaluations.manage");
+    const config = await loadValuationConfig();
+    return {
+      models: buildStaffPriceTable(config),
+      targetModels: listTargetModelNames(),
+      loyaltyBonusPercent: config.loyaltyBonusPercent ?? 5,
+      boxBonusReais: config.boxBonusReais ?? 80,
+      minBatteryThreshold: config.minBatteryThreshold ?? 80,
+    };
+  }),
+
+  /** Simulador: quanto o motor oferece (equipe usa regras salvas; dono em Configurações pode testar rascunho). */
   simulateValuation: adminProcedure
     .input(
       z.object({
         model: z.string().max(120),
         storage: z.string().max(30),
+        color: z.string().max(60).optional(),
+        targetModel: z.string().max(120).optional(),
         batteryPercent: z.number().min(0).max(100),
         visualCondition: z.string().max(100),
         hasBox: z.boolean(),
         loyal: z.boolean(),
         defects: z.array(z.enum(DEFECT_KEYS)).max(DEFECT_KEYS.length),
-        config: z.unknown(),
+        config: z.unknown().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      assertCan(ctx.user, "settings.manage");
+      assertCan(ctx.user, "evaluations.manage");
       const has = new Set(input.defects);
       const valuation: ValuationInput = {
         model: input.model,
         storage: input.storage,
+        color: input.color || undefined,
+        targetModel: input.targetModel || undefined,
         batteryPercent: input.batteryPercent,
         visualCondition: input.visualCondition,
         faceId: has.has("faceId") ? "Não" : "Sim",
@@ -94,8 +112,11 @@ export const valuationProcedures = {
         hasBox: input.hasBox ? "Sim" : "Não",
         purchaseLocation: input.loyal ? "Lojinha do Celular" : "",
       };
-      const editing = parseValuationConfig(input.config as Partial<ValuationConfig> | null);
       const saved = await loadValuationConfig();
+      const canOverrideConfig = can(ctx.user, "settings.manage") && input.config !== undefined;
+      const editing = canOverrideConfig
+        ? parseValuationConfig(input.config as Partial<ValuationConfig> | null)
+        : saved;
       return { now: evaluateDevice(valuation, editing), before: evaluateDevice(valuation, saved) };
     }),
 

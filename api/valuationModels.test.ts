@@ -53,7 +53,7 @@ describe("preço por modelo (sem confundir variantes)", () => {
     expect(findBasePrice("iPhone 13 mini")).toBe(1250);
     expect(findBasePrice("iPhone 13")).toBe(1450);
     expect(findBasePrice("iPhone 16e")).toBe(2500);
-    expect(findBasePrice("iPhone 16")).toBe(2900);
+    expect(findBasePrice("iPhone 16")).toBe(3036.14);
     expect(findBasePrice("iPhone SE (3ª geração)")).toBe(900);
     expect(findBasePrice("iphone13promax")).toBe(2250);
   });

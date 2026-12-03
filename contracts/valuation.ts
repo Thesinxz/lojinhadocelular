@@ -1,5 +1,7 @@
 /** Tipos da avaliação (sem nenhum valor ou tabela de preço). */
 
+import type { ModelRepairKey } from "./types";
+
 export type ValuationGrade = "A+" | "A" | "B" | "C";
 
 export interface ValuationInput {
@@ -85,5 +87,35 @@ export interface PriceListModel {
   name: string;
   year: number;
   rows: PriceListRow[];
+}
+
+export interface StaffPriceColor {
+  name: string;
+  hex: string;
+  price: number;
+  hasCustomPrice: boolean;
+}
+
+export interface StaffPriceRow {
+  capacity: string;
+  price: number;
+  source: PriceSource;
+  colors: StaffPriceColor[];
+}
+
+export interface StaffPriceModel {
+  key: string;
+  name: string;
+  year: number;
+  rows: StaffPriceRow[];
+  repairs: Partial<Record<ModelRepairKey, number>>;
+}
+
+export interface StaffPriceTableResponse {
+  models: StaffPriceModel[];
+  targetModels: string[];
+  loyaltyBonusPercent: number;
+  boxBonusReais: number;
+  minBatteryThreshold: number;
 }
 

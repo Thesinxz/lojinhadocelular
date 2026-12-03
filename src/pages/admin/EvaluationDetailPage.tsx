@@ -23,7 +23,7 @@ import { applyOptimisticEvaluationDetailPatch } from "@/lib/adminOptimistic";
 import { detectIphoneModel, getIphoneModelColorImage } from "@/lib/iphoneCatalog";
 import { compressImage, fileToDataUrl } from "@/lib/imageCompressor";
 import { buildWhatsappLink } from "@/lib/whatsappTemplates";
-import { formatBRL as formatReais, getGradeBadgeConfig } from "@/lib/iphoneKeys";
+import { formatBRL as formatReais, formatBRLPrecise, getGradeBadgeConfig } from "@/lib/iphoneKeys";
 import AssigneeBadge from "@/components/admin/evaluations/AssigneeBadge";
 import EvaluationPhotos from "@/components/admin/evaluations/EvaluationPhotos";
 import NegotiationCard from "@/components/admin/evaluations/NegotiationCard";
@@ -86,9 +86,19 @@ function ValuationBox({ item }: { item: EvaluationRow }) {
         </p>
       )}
       {valuation.priceable ? (
-        <p className="mt-1 font-display text-xl font-bold text-emerald-950">
-          {formatReais(valuation.minEstimatedValue)} a {formatReais(valuation.maxEstimatedValue)}
-        </p>
+        <>
+          <p className="mt-1 font-display text-xl font-bold text-emerald-950">
+            {formatReais(valuation.minEstimatedValue)} a {formatReais(valuation.maxEstimatedValue)}
+          </p>
+          {valuation.basePrice > 0 && (
+            <p className="mt-0.5 text-xs text-emerald-900/80">
+              Referência base: <strong>{formatBRLPrecise(valuation.basePrice)}</strong> ·{" "}
+              <Link to="/admin/tabela-precos" className="font-semibold text-[#0071e3] hover:underline">
+                Consultar tabela
+              </Link>
+            </p>
+          )}
+        </>
       ) : (
         <p className="mt-1 text-sm font-semibold text-amber-800">
           Sob consulta: modelo não reconhecido ou sem preço cadastrado. Avalie manualmente.

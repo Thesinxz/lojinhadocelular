@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { MODEL_REPAIR_KEYS, MODEL_REPAIR_LABELS, type ModelRepairKey, type ValuationAdjustments, type ValuationConfig } from "@contracts/types";
 import type { PriceListModel, PriceListRow } from "@contracts/valuation";
-import { formatBRL, previousGenerationName } from "@/lib/iphoneKeys";
+import { formatBRLPrecise, previousGenerationName } from "@/lib/iphoneKeys";
 
 const SOURCE_LABEL: Record<PriceListRow["suggestedSource"], string> = {
   personalizado: "personalizado",
@@ -57,7 +57,7 @@ export default function FixedPriceList({ models, loading, config, onChange, sear
     const value = Number(raw);
     const next = { ...custom };
     if (!raw || !(value > 0)) delete next[key];
-    else next[key] = Math.round(value);
+    else next[key] = Math.round(value * 100) / 100;
     onChange({ ...config, customBasePrices: next });
   };
 
@@ -167,7 +167,7 @@ export default function FixedPriceList({ models, loading, config, onChange, sear
                         {own
                           ? "preço próprio"
                           : row.suggested > 0
-                            ? `motor usa ${formatBRL(row.suggested)} (${SOURCE_LABEL[row.suggestedSource]})`
+                            ? `motor usa ${formatBRLPrecise(row.suggested)} (${SOURCE_LABEL[row.suggestedSource]})`
                             : "sob consulta até você definir"}
                       </span>
                       {row.colors.length > 0 && (
@@ -187,8 +187,8 @@ export default function FixedPriceList({ models, loading, config, onChange, sear
                         <input
                           type="number"
                           min={0}
-                          step={50}
-                          inputMode="numeric"
+                          step="any"
+                          inputMode="decimal"
                           aria-label={`${m.name} ${row.capacity}: preço de compra`}
                           value={own}
                           placeholder={row.suggested > 0 ? String(row.suggested) : "definir"}
@@ -215,7 +215,7 @@ export default function FixedPriceList({ models, loading, config, onChange, sear
                                 />
                                 <span className="truncate text-[#1d1d1f]">{color.name}</span>
                                 <span className="hidden text-[11px] text-[#86868b] sm:inline">
-                                  {colorOwn ? "preço próprio da cor" : effective > 0 ? `usa o valor de ${row.capacity}: ${formatBRL(effective)}` : "sob consulta"}
+                                  {colorOwn ? "preço próprio da cor" : effective > 0 ? `usa o valor de ${row.capacity}: ${formatBRLPrecise(effective)}` : "sob consulta"}
                                 </span>
                               </span>
                               <span className="flex items-center gap-1">
@@ -223,8 +223,8 @@ export default function FixedPriceList({ models, loading, config, onChange, sear
                                 <input
                                   type="number"
                                   min={0}
-                                  step={50}
-                                  inputMode="numeric"
+                                  step="any"
+                                  inputMode="decimal"
                                   aria-label={`${m.name} ${row.capacity} ${color.name}: preço de compra`}
                                   value={colorOwn}
                                   placeholder={effective > 0 ? String(effective) : "definir"}

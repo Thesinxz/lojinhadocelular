@@ -29,6 +29,7 @@ export function prefetchAdminErpProductEditor(): void {
 const ROUTE_LOADERS: Record<string, () => Promise<unknown>> = {
   "/admin": () => import("@/pages/admin/DashboardPage"),
   "/admin/avaliacoes": () => import("@/pages/admin/EvaluationsPage"),
+  "/admin/tabela-precos": () => import("@/pages/admin/PriceTablePage"),
   "/admin/produtos": () => import("@/pages/admin/ProductsPage"),
   "/admin/relatorios": () => import("@/pages/admin/ReportsPage"),
   "/admin/acessos": () => import("@/pages/admin/TrafficPage"),

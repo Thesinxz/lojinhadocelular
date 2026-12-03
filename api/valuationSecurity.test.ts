@@ -68,6 +68,7 @@ describe("preços e regras do motor só para quem está logado", () => {
   it("rotas de preço do painel exigem login e permissão", async () => {
     const evaluation = seedEvaluationForTesting({});
     await expect(anonymous().admin.priceList({ customBasePrices: {} })).rejects.toThrow();
+    await expect(anonymous().admin.referencePriceTable()).rejects.toThrow();
     await expect(anonymous().admin.valuationConfig()).rejects.toThrow();
     await expect(anonymous().admin.evaluationValuation({ id: evaluation.id })).rejects.toThrow();
     await expect(
@@ -76,8 +77,49 @@ describe("preços e regras do motor só para quem está logado", () => {
 
     const owner = await callerFor("dono");
     expect((await owner.admin.priceList({ customBasePrices: {} })).length).toBeGreaterThan(10);
+    expect((await owner.admin.referencePriceTable()).models.length).toBeGreaterThan(10);
     expect((await owner.admin.valuationConfig()).adjustments?.defects?.faceId?.percent).toBe(15);
     expect((await owner.admin.evaluationValuation({ id: evaluation.id })).valuation.priceable).toBe(true);
+  });
+
+  it("vendedor pode consultar tabela de preços e simular avaliações, sem editar configurações nem forjar regras", async () => {
+    await saveSettings({ [SETTING_KEYS.valuationConfig]: JSON.stringify({ customBasePrices: { "iphone 16_128gb": 3200 } }) });
+    clearSettingsCache();
+
+    const seller = await callerFor("vendedor");
+    const table = await seller.admin.referencePriceTable();
+    const iphone16Row = table.models.find((m) => m.name === "iPhone 16")?.rows.find((r) => r.capacity === "128GB");
+    expect(iphone16Row?.price).toBe(3200);
+    expect(table.targetModels.length).toBeGreaterThan(5);
+
+    const sim = await seller.admin.simulateValuation({
+      model: "iPhone 15 Pro",
+      storage: "256GB",
+      batteryPercent: 95,
+      visualCondition: "Parece novo, sem marcas",
+      hasBox: false,
+      loyal: false,
+      defects: [],
+    });
+    expect(sim.now.priceable).toBe(true);
+    expect(sim.now.basePrice).toBe(2884.35);
+
+    // Tentativa de forjar config no simulador como vendedor deve ser ignorada
+    const spoofed = await seller.admin.simulateValuation({
+      model: "iPhone 15 Pro",
+      storage: "256GB",
+      batteryPercent: 95,
+      visualCondition: "Parece novo, sem marcas",
+      hasBox: false,
+      loyal: false,
+      defects: [],
+      config: { customBasePrices: { "iphone 15 pro": 9999 }, globalMultiplier: 1.5 },
+    });
+    expect(spoofed.now.basePrice).toBe(2884.35);
+    expect(spoofed.now.minEstimatedValue).toBe(sim.now.minEstimatedValue);
+
+    await expect(seller.admin.valuationConfig()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(seller.admin.priceList({ customBasePrices: {} })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("salvar a configuração do motor sanea valores absurdos", async () => {

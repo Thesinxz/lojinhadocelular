@@ -74,6 +74,7 @@ export function findReferenceDevicePrice(
       if (normColor) {
         const colorMatch = capMatches.find((item) => {
           const itemColor = normalizeKey(item.color);
+          if (!itemColor) return false;
           return normColor === itemColor || normColor.includes(itemColor) || itemColor.includes(normColor);
         });
         if (colorMatch) return colorMatch;

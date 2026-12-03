@@ -1,6 +1,6 @@
 import { DEFAULT_VALUATION_CONFIG } from "./valuation/config";
 import { describe, expect, it } from "vitest";
-import { buildPriceList } from "./valuation/priceList";
+import { buildPriceList, buildStaffPriceTable } from "./valuation/priceList";
 import { evaluateDevice } from "./valuation/engine";
 
 const perfect = {
@@ -93,5 +93,79 @@ describe("geração anterior", () => {
     expect(previousGenerationName("iPhone 18 Pro")).toBe("iPhone 17 Pro");
     expect(previousGenerationName("iPhone Air")).toBeNull();
     expect(previousGenerationName("iPhone 6")).toBeNull();
+  });
+});
+
+describe("tabela somente leitura para equipe (buildStaffPriceTable)", () => {
+  it("expõe os 18 valores SEMINOVOS e mantém capacidades maiores crescentes sem valores antigos menores", () => {
+    const table = buildStaffPriceTable(DEFAULT_VALUATION_CONFIG);
+    const priceOf = (name: string, cap: string) =>
+      table.find((m) => m.name === name)?.rows.find((r) => r.capacity === cap)?.price;
+
+    expect(priceOf("iPhone 14", "128GB")).toBe(1609.14);
+    expect(priceOf("iPhone 14 Plus", "128GB")).toBe(1821.68);
+    expect(priceOf("iPhone 14 Pro", "128GB")).toBe(2216.37);
+    expect(priceOf("iPhone 14 Pro", "256GB")).toBe(2307.47);
+    expect(priceOf("iPhone 14 Pro Max", "128GB")).toBe(2428.91);
+    expect(priceOf("iPhone 14 Pro Max", "256GB")).toBe(2611.11);
+    expect(priceOf("iPhone 15", "128GB")).toBe(2277.12);
+    expect(priceOf("iPhone 15 Plus", "128GB")).toBe(2428.91);
+    expect(priceOf("iPhone 15 Pro", "128GB")).toBe(2702.15);
+    expect(priceOf("iPhone 15 Pro", "256GB")).toBe(2884.35);
+    expect(priceOf("iPhone 15 Pro Max", "256GB")).toBe(3248.68);
+    expect(priceOf("iPhone 15 Pro Max", "512GB")).toBe(3370.13);
+    expect(priceOf("iPhone 16", "128GB")).toBe(3036.14);
+    expect(priceOf("iPhone 16 Plus", "128GB")).toBe(3127.24);
+    expect(priceOf("iPhone 16 Pro", "128GB")).toBe(3279.03);
+    expect(priceOf("iPhone 16 Pro", "256GB")).toBe(3461.23);
+    expect(priceOf("iPhone 16 Pro Max", "256GB")).toBe(4038.05);
+    expect(priceOf("iPhone 16 Pro Max", "512GB")).toBe(4159.5);
+
+    for (const modelName of [
+      "iPhone 14",
+      "iPhone 14 Plus",
+      "iPhone 14 Pro",
+      "iPhone 14 Pro Max",
+      "iPhone 15",
+      "iPhone 15 Plus",
+      "iPhone 15 Pro",
+      "iPhone 15 Pro Max",
+      "iPhone 16",
+      "iPhone 16 Plus",
+      "iPhone 16 Pro",
+      "iPhone 16 Pro Max",
+    ]) {
+      const rows = table.find((m) => m.name === modelName)!.rows;
+      for (let i = 1; i < rows.length; i++) {
+        expect(rows[i].price).toBeGreaterThan(rows[i - 1].price);
+      }
+    }
+  });
+
+  it("aplica customBasePrices por capacidade e cor e expõe custos de reparo por modelo", () => {
+    const cfg = {
+      ...DEFAULT_VALUATION_CONFIG,
+      customBasePrices: {
+        "iphone 15 pro_256gb": 3100,
+        "iphone 15 pro_256gb_natural titanium": 3300,
+      },
+      adjustments: {
+        ...DEFAULT_VALUATION_CONFIG.adjustments!,
+        modelRepairs: { "iphone 15 pro": { cracked: 750 } },
+      },
+    };
+    const model = buildStaffPriceTable(cfg).find((m) => m.name === "iPhone 15 Pro")!;
+    const row = model.rows.find((r) => r.capacity === "256GB")!;
+    expect(row.price).toBe(3100);
+    expect(row.source).toBe("personalizado");
+    expect(row.colors.find((c) => c.name === "Natural Titanium")).toMatchObject({
+      price: 3300,
+      hasCustomPrice: true,
+    });
+    expect(row.colors.find((c) => c.name === "Black Titanium")).toMatchObject({
+      price: 3100,
+      hasCustomPrice: false,
+    });
+    expect(model.repairs).toEqual({ cracked: 750 });
   });
 });

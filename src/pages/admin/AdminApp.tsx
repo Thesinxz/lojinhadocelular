@@ -10,6 +10,7 @@ import { RequireCap } from "./RequireCap";
 const DashboardPage = lazy(() => import("./DashboardPage"));
 const EvaluationsPage = lazy(() => import("./EvaluationsPage"));
 const EvaluationDetailPage = lazy(() => import("./EvaluationDetailPage"));
+const PriceTablePage = lazy(() => import("./PriceTablePage"));
 const ProductsPage = lazy(() => import("./ProductsPage"));
 const UsersPage = lazy(() => import("./UsersPage"));
 const SettingsPage = lazy(() => import("./SettingsPage"));
@@ -124,6 +125,16 @@ function AdminGate() {
               <Suspense fallback={<PageFallback />}>
                 <EvaluationDetailPage />
               </Suspense>
+            }
+          />
+          <Route
+            path="tabela-precos"
+            element={
+              <RequireCap cap="evaluations.manage">
+                <Suspense fallback={<PageFallback />}>
+                  <PriceTablePage />
+                </Suspense>
+              </RequireCap>
             }
           />
           <Route
