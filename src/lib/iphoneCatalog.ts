@@ -41,17 +41,26 @@ export function resolveIphoneImageUrl(pathOrUrl?: string): string {
 
 export const IPHONE_CATALOG: IphoneModelSpec[] = [
   // ===== 2026 =====
-  // Lançados em 09/2026. Sem fotos por cor ainda: a vitrine usa o ícone padrão até haver imagens.
+  {
+    name: "iPhone Duo",
+    year: 2026,
+    screen: "7.8\"",
+    capacities: ["256GB", "512GB", "1TB", "2TB"],
+    colors: [
+      { name: "Branco Estrela", hex: "#f1efe9", imageUrl: "/images/iphones/iphone-duo-starwhite.webp" },
+      { name: "Céu Noturno", hex: "#1e2533", imageUrl: "/images/iphones/iphone-duo-nightsky.webp" },
+    ],
+  },
   {
     name: "iPhone 18 Pro Max",
     year: 2026,
     screen: "6.9\"",
     capacities: ["256GB", "512GB", "1TB", "2TB"],
     colors: [
-      { name: "Black", hex: "#1d1d1f" },
-      { name: "Silver", hex: "#e2e4e1" },
-      { name: "Glacier", hex: "#b7c4cf" },
-      { name: "Burgundy", hex: "#6d1f2f" },
+      { name: "Black", hex: "#3a3a3c", imageUrl: "/images/iphones/iphone-18-pro-max-black.webp" },
+      { name: "Silver", hex: "#eff0ee", imageUrl: "/images/iphones/iphone-18-pro-max-silver.webp" },
+      { name: "Glacier", hex: "#dbe5f1", imageUrl: "/images/iphones/iphone-18-pro-max-glacier.webp" },
+      { name: "Burgundy", hex: "#5a1f28", imageUrl: "/images/iphones/iphone-18-pro-max-burgundy.webp" },
     ],
   },
   {
@@ -60,10 +69,10 @@ export const IPHONE_CATALOG: IphoneModelSpec[] = [
     screen: "6.3\"",
     capacities: ["256GB", "512GB", "1TB", "2TB"],
     colors: [
-      { name: "Black", hex: "#1d1d1f" },
-      { name: "Silver", hex: "#e2e4e1" },
-      { name: "Glacier", hex: "#b7c4cf" },
-      { name: "Burgundy", hex: "#6d1f2f" },
+      { name: "Black", hex: "#3a3a3c", imageUrl: "/images/iphones/iphone-18-pro-black.webp" },
+      { name: "Silver", hex: "#eff0ee", imageUrl: "/images/iphones/iphone-18-pro-silver.webp" },
+      { name: "Glacier", hex: "#dbe5f1", imageUrl: "/images/iphones/iphone-18-pro-glacier.webp" },
+      { name: "Burgundy", hex: "#5a1f28", imageUrl: "/images/iphones/iphone-18-pro-burgundy.webp" },
     ],
   },
   {

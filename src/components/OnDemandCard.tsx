@@ -1,7 +1,11 @@
 import { useState } from "react";
-import { Smartphone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
-import { useShopSettings, waLink, optimizeImageUrl } from "@/lib/shop";
+import {
+  useShopSettings,
+  waLink,
+  optimizeImageUrl,
+  getImageSrcSet,
+} from "@/lib/shop";
 import { openWhatsAppModal } from "@/lib/whatsappModal";
 import {
   buildOnDemandWhatsAppMessage,
@@ -34,6 +38,7 @@ export default function OnDemandCard({
     product.colors[selectedColorIndex] ?? product.colors[0];
   const rawImageUrl = activeColor?.imageUrl || product.defaultImageUrl;
   const optimizedUrl = optimizeImageUrl(rawImageUrl, 440, 85);
+  const srcSet = getImageSrcSet(rawImageUrl);
 
   const unitLabel =
     selectedUnit === "jardim"
@@ -63,6 +68,8 @@ export default function OnDemandCard({
         {rawImageUrl && !imgError ? (
           <img
             src={optimizedUrl}
+            srcSet={srcSet}
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
             alt={`${product.name} ${activeColor?.name ?? ""} sob encomenda`}
             loading="lazy"
             decoding="async"
@@ -70,10 +77,32 @@ export default function OnDemandCard({
             className="h-full w-full object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.09)] transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center text-neutral-300 gap-1 py-4">
-            <Smartphone className="h-10 w-10 text-neutral-300" strokeWidth={1.5} />
-            <span className="text-[11px] text-neutral-400 font-medium">
-              Foto indisponível
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 py-2">
+            {product.name.toLowerCase().includes("duo") ? (
+              <div
+                aria-hidden="true"
+                className="relative flex h-24 w-28 items-stretch overflow-hidden rounded-2xl border border-black/15 shadow-[0_12px_24px_rgba(0,0,0,0.12)] transition-colors duration-300"
+                style={{ backgroundColor: activeColor?.hex || "#1d1d1f" }}
+              >
+                <div className="relative flex-1 border-r border-black/15 p-2">
+                  <div className="h-5 w-5 rounded-lg border border-white/25 bg-black/25 backdrop-blur-xs" />
+                </div>
+                <div className="flex-1 bg-gradient-to-br from-white/15 to-black/15" />
+              </div>
+            ) : (
+              <div
+                aria-hidden="true"
+                className="relative h-28 w-14 rounded-[18px] border border-black/15 p-2 shadow-[0_12px_24px_rgba(0,0,0,0.14)] transition-colors duration-300"
+                style={{ backgroundColor: activeColor?.hex || "#1d1d1f" }}
+              >
+                <div className="h-5 w-5 rounded-md border border-white/25 bg-black/25 backdrop-blur-xs" />
+                <div className="absolute inset-x-3 bottom-3 h-4 rounded-full border border-white/15 bg-white/10" />
+              </div>
+            )}
+            <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-neutral-600 shadow-2xs">
+              {product.year && product.year >= 2026
+                ? "Lançamento 2026"
+                : "Sob encomenda"}
             </span>
           </div>
         )}

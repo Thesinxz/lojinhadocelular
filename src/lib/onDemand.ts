@@ -23,12 +23,21 @@ export interface OnDemandProductSpec {
   name: string;
   brand: "Apple";
   category: "iphone_lacrado" | "iphone_seminovo";
+  year?: number;
   capacities: string[];
   colors: OnDemandColorOption[];
   defaultImageUrl: string;
 }
 
 export const ON_DEMAND_DEFAULT_MODEL_NAMES: readonly string[] = [
+  "iPhone Duo",
+  "iPhone 18 Pro Max",
+  "iPhone 18 Pro",
+  "iPhone 17 Pro Max",
+  "iPhone 17 Pro",
+  "iPhone Air",
+  "iPhone 17",
+  "iPhone 17e",
   "iPhone 16 Pro Max",
   "iPhone 16 Pro",
   "iPhone 16",
@@ -42,6 +51,7 @@ export const ON_DEMAND_DEFAULT_MODEL_NAMES: readonly string[] = [
 
 const TOKEN_FORMATS: Record<string, string> = {
   iphone: "iPhone",
+  duo: "Duo",
   ipad: "iPad",
   macbook: "MacBook",
   airpods: "AirPods",
@@ -226,19 +236,13 @@ export function buildInstallmentSimulationMessage(params: {
 }
 
 function toOnDemandSpec(spec: IphoneModelSpec): OnDemandProductSpec | null {
-  const colors: OnDemandColorOption[] = spec.colors
-    .map((c) => {
-      const imageUrl = resolveIphoneImageUrl(c.imageUrl || spec.defaultImageUrl);
-      if (!imageUrl) return null;
-      return {
-        name: c.name,
-        hex: c.hex,
-        imageUrl,
-      };
-    })
-    .filter((c): c is OnDemandColorOption => c !== null);
+  if (!Array.isArray(spec.colors) || spec.colors.length === 0) return null;
 
-  if (colors.length === 0) return null;
+  const colors: OnDemandColorOption[] = spec.colors.map((c) => ({
+    name: c.name,
+    hex: c.hex,
+    imageUrl: resolveIphoneImageUrl(c.imageUrl || spec.defaultImageUrl) || "",
+  }));
 
   const slug = spec.name
     .toLowerCase()
@@ -250,9 +254,10 @@ function toOnDemandSpec(spec: IphoneModelSpec): OnDemandProductSpec | null {
     name: spec.name,
     brand: "Apple",
     category: "iphone_lacrado",
+    year: spec.year,
     capacities: [...spec.capacities],
     colors,
-    defaultImageUrl: colors[0].imageUrl,
+    defaultImageUrl: colors.find((c) => c.imageUrl)?.imageUrl ?? "",
   };
 }
 
@@ -335,7 +340,7 @@ export function selectOnDemandCatalog(
     );
   }
 
-  const limit = options?.limit ?? 8;
+  const limit = options?.limit ?? 18;
   return limit > 0 ? filtered.slice(0, limit) : [];
 }
 
@@ -345,6 +350,10 @@ export type VitrineGridItem<T> =
 
 function getModelOrderRank(name: string): number {
   const n = normalizeSearchText(name);
+
+  if (n.includes("iphone duo")) {
+    return 1900;
+  }
 
   let gen = 0;
   const iphoneMatch = n.match(/iphone\s*(\d+)/i);

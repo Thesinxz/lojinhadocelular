@@ -193,7 +193,7 @@ export default function Home() {
         search: filterState.search,
         category: filterState.category,
         storage: filterState.storage,
-        limit: filterState.search.trim() ? 4 : 8,
+        limit: filterState.search.trim() ? 8 : 18,
       }),
     [allProducts, filterState.search, filterState.category, filterState.storage],
   );

@@ -106,6 +106,18 @@ describe("onDemand helpers", () => {
     expect(defaultList.some((p) => p.name === "iPhone 16 Pro Max")).toBe(false);
     expect(defaultList.some((p) => p.name === "iPhone 13")).toBe(true);
     expect(defaultList.some((p) => p.name === "iPhone 15 Pro")).toBe(true);
+    expect(defaultList.map((p) => p.name)).toEqual(
+      expect.arrayContaining([
+        "iPhone Duo",
+        "iPhone 18 Pro Max",
+        "iPhone 18 Pro",
+        "iPhone 17 Pro Max",
+        "iPhone 17 Pro",
+        "iPhone Air",
+        "iPhone 17",
+        "iPhone 17e",
+      ]),
+    );
 
     expect(selectOnDemandCatalog(inStock, { category: "android" })).toEqual([]);
     expect(selectOnDemandCatalog(inStock, { category: "acessorio" })).toEqual([]);
@@ -119,8 +131,17 @@ describe("onDemand helpers", () => {
     ).toBe(true);
   });
 
-  it("mergeVitrineWithOnDemand intercala estoque e sob encomenda na ordem decrescente de modelo", () => {
+  it("mergeVitrineWithOnDemand intercala lançamentos, estoque e sob encomenda na ordem decrescente de modelo", () => {
     const stock = [
+      {
+        id: 10,
+        name: "iPhone 17 Pro Max 256GB",
+        brand: "Apple",
+        category: "iphone_lacrado",
+        condition: "lacrado",
+        featured: false,
+        variants: [{ available: true, quantity: 1, storage: "256GB", version: "", color: "Silver", priceCash: 829000 }],
+      },
       {
         id: 1,
         name: "iPhone 16 Pro Max 256GB",
@@ -159,35 +180,43 @@ describe("onDemand helpers", () => {
       },
     ];
 
-    const onDemand = selectOnDemandCatalog(stock, { limit: 4 });
+    const onDemand = selectOnDemandCatalog(stock, { limit: 12 });
     const merged = mergeVitrineWithOnDemand(stock, onDemand, {
       sortBy: "relevancia",
       priceKey: "todos",
     });
 
     const names = merged.map((entry) => entry.product.name);
-    expect(names).toEqual([
+    expect(names.slice(0, 9)).toEqual([
+      "iPhone Duo",
+      "iPhone 18 Pro Max",
+      "iPhone 18 Pro",
+      "iPhone 17 Pro Max 256GB",
+      "iPhone 17 Pro",
+      "iPhone Air",
+      "iPhone 17",
+      "iPhone 17e",
       "iPhone 16 Pro Max 256GB",
-      "iPhone 16 Pro",
-      "iPhone 16",
-      "iPhone 16e",
-      "iPhone 15 Pro Max",
-      "iPhone 15 128GB",
-      "iPhone 13 128GB",
-      "Redmi Note 13 256GB",
     ]);
+    expect(names.at(-1)).toBe("Redmi Note 13 256GB");
 
     const byPrice = mergeVitrineWithOnDemand(stock, onDemand, {
       sortBy: "menor_preco",
       priceKey: "todos",
     });
-    expect(byPrice.slice(0, 4).every((e) => e.kind === "stock")).toBe(true);
-    expect(byPrice.slice(4).every((e) => e.kind === "on_demand")).toBe(true);
+    expect(byPrice.slice(0, 5).every((e) => e.kind === "stock")).toBe(true);
+    expect(byPrice.slice(5).every((e) => e.kind === "on_demand")).toBe(true);
 
     const priceFiltered = mergeVitrineWithOnDemand(stock, onDemand, {
       sortBy: "relevancia",
       priceKey: "2a4",
     });
     expect(priceFiltered.every((e) => e.kind === "stock")).toBe(true);
+
+    for (const modelName of ["iPhone Duo", "iPhone 18 Pro Max", "iPhone 18 Pro"]) {
+      const spec = onDemand.find((item) => item.name === modelName);
+      expect(spec?.defaultImageUrl).toMatch(/\/images\/iphones\/.+\.webp$/);
+      expect(spec?.colors.every((c) => /\/images\/iphones\/.+\.webp$/.test(c.imageUrl))).toBe(true);
+    }
   });
 });
