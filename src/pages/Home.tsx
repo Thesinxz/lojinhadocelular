@@ -49,7 +49,9 @@ import {
   VITRINE_BATCH_SIZE,
   PRICE_RANGES,
   HOME_CATEGORY_PILLS,
+  AVAILABILITY_FILTER_PILLS,
   UNIT_FILTER_PILLS,
+  type AvailabilityFilter,
   type HomeCategory,
   type UnitFilter,
   type PriceRangeKey,
@@ -107,6 +109,10 @@ export default function Home() {
 
   const handleCategorySelect = (category: HomeCategory | undefined) => {
     updateFilters({ category });
+  };
+
+  const handleAvailabilitySelect = (availability: AvailabilityFilter) => {
+    updateFilters({ availability });
   };
 
   const handleUnitSelect = (unit: UnitFilter) => {
@@ -201,25 +207,53 @@ export default function Home() {
   const integratedOnDemand = useMemo(() => {
     if (
       isErpEnabled &&
-      (catalogStatus === "offline" ||
-        catalogStatus === "config_error" ||
-        catalogStatus === "empty")
+      (catalogStatus === "offline" || catalogStatus === "config_error")
     ) {
       return [];
     }
-    if (urlFilters.priceKey !== "todos") {
+    if (
+      isErpEnabled &&
+      catalogStatus === "empty" &&
+      urlFilters.availability !== "sob_encomenda"
+    ) {
+      return [];
+    }
+    if (
+      urlFilters.priceKey !== "todos" &&
+      urlFilters.availability !== "sob_encomenda"
+    ) {
       return [];
     }
     return onDemandProducts;
-  }, [isErpEnabled, catalogStatus, urlFilters.priceKey, onDemandProducts]);
+  }, [
+    isErpEnabled,
+    catalogStatus,
+    urlFilters.priceKey,
+    urlFilters.availability,
+    onDemandProducts,
+  ]);
+
+  const pinTopLaunches =
+    !filterState.search.trim() &&
+    urlFilters.unit === "todas" &&
+    urlFilters.category !== "iphone_seminovo";
 
   const unifiedItems = useMemo(
     () =>
       mergeVitrineWithOnDemand(filteredProducts, integratedOnDemand, {
         sortBy: urlFilters.sortBy,
         priceKey: urlFilters.priceKey,
+        availability: urlFilters.availability,
+        pinTopLaunches,
       }),
-    [filteredProducts, integratedOnDemand, urlFilters.sortBy, urlFilters.priceKey],
+    [
+      filteredProducts,
+      integratedOnDemand,
+      urlFilters.sortBy,
+      urlFilters.priceKey,
+      urlFilters.availability,
+      pinTopLaunches,
+    ],
   );
 
   const visibleItems = useMemo(
@@ -286,13 +320,17 @@ export default function Home() {
             <span className="text-xs text-neutral-400 font-medium">
               {catalogStatusQuery.isLoading || productsQuery.isLoading
                 ? "Carregando catálogo…"
-                : filteredProducts.length > 0 && integratedOnDemand.length > 0
-                  ? `${filteredProducts.length} à pronta entrega · ${integratedOnDemand.length} sob encomenda`
-                  : filteredProducts.length > 0
-                    ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "produto disponível" : "produtos disponíveis"}`
-                    : integratedOnDemand.length > 0
-                      ? `${integratedOnDemand.length} ${integratedOnDemand.length === 1 ? "modelo sob encomenda" : "modelos sob encomenda"}`
-                      : "0 produtos disponíveis"}
+                : urlFilters.availability === "pronta_entrega"
+                  ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "aparelho à pronta entrega" : "aparelhos à pronta entrega"}`
+                  : urlFilters.availability === "sob_encomenda"
+                    ? `${integratedOnDemand.length} ${integratedOnDemand.length === 1 ? "modelo sob encomenda" : "modelos sob encomenda"}`
+                    : filteredProducts.length > 0 && integratedOnDemand.length > 0
+                      ? `${filteredProducts.length} à pronta entrega · ${integratedOnDemand.length} sob encomenda`
+                      : filteredProducts.length > 0
+                        ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "produto disponível" : "produtos disponíveis"}`
+                        : integratedOnDemand.length > 0
+                          ? `${integratedOnDemand.length} ${integratedOnDemand.length === 1 ? "modelo sob encomenda" : "modelos sob encomenda"}`
+                          : "0 produtos disponíveis"}
             </span>
           </div>
 
@@ -336,6 +374,70 @@ export default function Home() {
                 <option value="modelo_recente">Modelo Recente</option>
               </select>
             </div>
+          </div>
+
+          {/* Barra destacada de Disponibilidade (1 toque: Pronta entrega vs Sob encomenda) */}
+          <div
+            role="group"
+            aria-label="Filtrar por disponibilidade"
+            className="flex items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {AVAILABILITY_FILTER_PILLS.map((pill) => {
+              const isActive = urlFilters.availability === pill.value;
+              const count =
+                pill.value === "todos"
+                  ? filteredProducts.length + integratedOnDemand.length
+                  : pill.value === "pronta_entrega"
+                    ? filteredProducts.length
+                    : integratedOnDemand.length;
+              const activeClass =
+                pill.value === "pronta_entrega"
+                  ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                  : pill.value === "sob_encomenda"
+                    ? "bg-amber-400 text-neutral-950 border-amber-400 shadow-xs"
+                    : "bg-[#1d1d1f] text-white border-[#1d1d1f] shadow-xs";
+
+              return (
+                <button
+                  key={pill.value}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => handleAvailabilitySelect(pill.value)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200 ${
+                    isActive
+                      ? activeClass
+                      : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                  }`}
+                >
+                  {pill.value === "pronta_entrega" && (
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        isActive ? "bg-white" : "bg-emerald-500"
+                      }`}
+                    />
+                  )}
+                  {pill.value === "sob_encomenda" && (
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        isActive ? "bg-neutral-950" : "bg-amber-400"
+                      }`}
+                    />
+                  )}
+                  <span>{pill.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                      isActive
+                        ? pill.value === "sob_encomenda"
+                          ? "bg-black/15 text-neutral-950"
+                          : "bg-white/20 text-white"
+                        : "bg-neutral-100 text-neutral-500"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Pílulas de Categoria */}
@@ -564,6 +666,16 @@ export default function Home() {
                       Limpar filtros
                     </button>
                   )}
+                  {urlFilters.availability === "pronta_entrega" &&
+                    onDemandProducts.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleAvailabilitySelect("sob_encomenda")}
+                        className="cursor-pointer rounded-full border border-amber-300 bg-amber-100 px-5 py-2.5 text-xs font-bold text-amber-950 transition hover:bg-amber-200"
+                      >
+                        Ver modelos sob encomenda
+                      </button>
+                    )}
                   {directUnitPhone ? (
                     <a
                       href={waLink(directUnitPhone, searchFallbackMessage)}
@@ -609,6 +721,7 @@ export default function Home() {
                           ? "Seminovo"
                           : "Lacrado"
                       }
+                      priority={i < 4}
                     />
                   ),
                 )}

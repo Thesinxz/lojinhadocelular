@@ -5,6 +5,7 @@ export type VitrineCategoryValue =
   | "acessorio";
 
 export type HomeCategory = VitrineCategoryValue | "iphones";
+export type AvailabilityFilter = "todos" | "pronta_entrega" | "sob_encomenda";
 export type UnitFilter = "todas" | "jardim" | "guia_lopes";
 export type VitrineSortOption =
   | "relevancia"
@@ -17,6 +18,7 @@ export type PriceRangeKey = "todos" | "ate2" | "2a4" | "4a7" | "7mais";
 
 export interface VitrineFilterState {
   category: HomeCategory | undefined;
+  availability: AvailabilityFilter;
   unit: UnitFilter;
   priceKey: PriceRangeKey;
   storage: string;
@@ -28,6 +30,7 @@ export const VITRINE_BATCH_SIZE = 12;
 
 export const DEFAULT_VITRINE_FILTER_STATE: VitrineFilterState = {
   category: undefined,
+  availability: "todos",
   unit: "todas",
   priceKey: "todos",
   storage: "",
@@ -61,6 +64,15 @@ export const HOME_CATEGORY_PILLS: ReadonlyArray<{
   { label: "Acessórios", value: "acessorio" },
 ];
 
+export const AVAILABILITY_FILTER_PILLS: ReadonlyArray<{
+  label: string;
+  value: AvailabilityFilter;
+}> = [
+  { label: "Todos", value: "todos" },
+  { label: "Pronta entrega", value: "pronta_entrega" },
+  { label: "Sob encomenda", value: "sob_encomenda" },
+];
+
 export const UNIT_FILTER_PILLS: ReadonlyArray<{
   label: string;
   value: UnitFilter;
@@ -69,6 +81,12 @@ export const UNIT_FILTER_PILLS: ReadonlyArray<{
   { label: "Jardim", value: "jardim" },
   { label: "Guia Lopes", value: "guia_lopes" },
 ];
+
+const VALID_AVAILABILITIES = new Set<AvailabilityFilter>([
+  "todos",
+  "pronta_entrega",
+  "sob_encomenda",
+]);
 
 const VALID_CATEGORIES = new Set<HomeCategory>([
   "iphones",
@@ -134,6 +152,12 @@ export function parseVitrineSearchParams(
       ? (rawCat as HomeCategory)
       : undefined;
 
+  const rawAvailability = params.get("estoque");
+  const availability: AvailabilityFilter =
+    rawAvailability && VALID_AVAILABILITIES.has(rawAvailability as AvailabilityFilter)
+      ? (rawAvailability as AvailabilityFilter)
+      : "todos";
+
   const rawUnit = params.get("unidade");
   const unit: UnitFilter =
     rawUnit && VALID_UNITS.has(rawUnit as UnitFilter)
@@ -156,7 +180,7 @@ export function parseVitrineSearchParams(
 
   const search = params.get("q") || "";
 
-  return { category, unit, priceKey, storage, sortBy, search };
+  return { category, availability, unit, priceKey, storage, sortBy, search };
 }
 
 export function buildVitrineSearchParams(
@@ -164,6 +188,7 @@ export function buildVitrineSearchParams(
 ): URLSearchParams {
   const params = new URLSearchParams();
   if (state.category) params.set("categoria", state.category);
+  if (state.availability !== "todos") params.set("estoque", state.availability);
   if (state.unit !== "todas") params.set("unidade", state.unit);
   if (state.priceKey !== "todos") params.set("faixa", state.priceKey);
   if (state.storage) params.set("gb", state.storage);
@@ -178,6 +203,7 @@ export function areVitrineFiltersEqual(
 ): boolean {
   return (
     a.category === b.category &&
+    a.availability === b.availability &&
     a.unit === b.unit &&
     a.priceKey === b.priceKey &&
     a.storage === b.storage &&
@@ -318,6 +344,7 @@ export function hasAnyActiveVitrineFilter(state: VitrineFilterState): boolean {
   return Boolean(
     state.search.trim() ||
       state.category ||
+      state.availability !== "todos" ||
       state.unit !== "todas" ||
       state.priceKey !== "todos" ||
       state.storage,

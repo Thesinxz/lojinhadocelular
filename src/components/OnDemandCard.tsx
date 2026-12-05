@@ -17,12 +17,14 @@ export interface OnDemandCardProps {
   product: OnDemandProductSpec;
   selectedUnit?: UnitFilter;
   defaultCondition?: "Lacrado" | "Seminovo";
+  priority?: boolean;
 }
 
 export default function OnDemandCard({
   product,
   selectedUnit = "todas",
   defaultCondition = "Lacrado",
+  priority = false,
 }: OnDemandCardProps) {
   const s = useShopSettings();
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
@@ -71,7 +73,8 @@ export default function OnDemandCard({
             srcSet={srcSet}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
             alt={`${product.name} ${activeColor?.name ?? ""} sob encomenda`}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             decoding="async"
             onError={() => setImgError(true)}
             className="h-full w-full object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.09)] transition-transform duration-300 group-hover:scale-105"

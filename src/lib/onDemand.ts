@@ -6,6 +6,7 @@ import {
 } from "./iphoneCatalog";
 import {
   normalizeSearchText,
+  type AvailabilityFilter,
   type HomeCategory,
   type PriceRangeKey,
   type VitrineProductLike,
@@ -47,6 +48,11 @@ export const ON_DEMAND_DEFAULT_MODEL_NAMES: readonly string[] = [
   "iPhone 15",
   "iPhone 14",
   "iPhone 13",
+];
+
+export const TOP_FEATURED_ON_DEMAND_NAMES: readonly string[] = [
+  "iPhone 18 Pro Max",
+  "iPhone 18 Pro",
 ];
 
 const TOKEN_FORMATS: Record<string, string> = {
@@ -388,19 +394,10 @@ function getModelOrderRank(name: string): number {
   return gen * 100 + tier * 10;
 }
 
-function isAppleProduct(item: Pick<VitrineProductLike, "brand" | "name" | "category">): boolean {
-  const brand = (item.brand || "").toLowerCase();
-  const name = item.name.toLowerCase();
-  return (
-    brand.includes("apple") ||
-    name.includes("iphone") ||
-    item.category.includes("iphone")
-  );
-}
-
 /**
- * Intercala aparelhos em estoque e modelos sob encomenda na mesma grade
- * ordenados por geração/modelo (sem separar em duas seções).
+ * Ordena a vitrine destacando os lançamentos mais pedidos no topo
+ * (iPhone 18 Pro Max e 18 Pro), seguidos por todos os disponíveis
+ * em estoque e, por fim, os demais modelos sob encomenda.
  */
 export function mergeVitrineWithOnDemand<T extends VitrineProductLike>(
   stockProducts: readonly T[],
@@ -408,92 +405,72 @@ export function mergeVitrineWithOnDemand<T extends VitrineProductLike>(
   options: {
     sortBy: VitrineSortOption;
     priceKey: PriceRangeKey;
+    availability?: AvailabilityFilter;
+    pinTopLaunches?: boolean;
   },
 ): VitrineGridItem<T>[] {
-  if (options.priceKey !== "todos" || onDemandProducts.length === 0) {
+  const availability = options.availability ?? "todos";
+
+  if (availability === "pronta_entrega") {
     return stockProducts.map((product) => ({ kind: "stock", product }));
   }
 
-  if (options.sortBy === "menor_preco" || options.sortBy === "maior_preco") {
-    const sortedOnDemand = [...onDemandProducts].sort(
-      (a, b) => getModelOrderRank(b.name) - getModelOrderRank(a.name),
-    );
+  const sortedOnDemand = [...onDemandProducts].sort(
+    (a, b) => getModelOrderRank(b.name) - getModelOrderRank(a.name),
+  );
+
+  if (availability === "sob_encomenda") {
+    return sortedOnDemand.map((product) => ({
+      kind: "on_demand" as const,
+      product,
+    }));
+  }
+
+  if (options.priceKey !== "todos" || sortedOnDemand.length === 0) {
+    return stockProducts.map((product) => ({ kind: "stock", product }));
+  }
+
+  if (
+    options.sortBy === "menor_preco" ||
+    options.sortBy === "maior_preco" ||
+    options.pinTopLaunches === false
+  ) {
     return [
       ...stockProducts.map((product) => ({ kind: "stock" as const, product })),
-      ...sortedOnDemand.map((product) => ({ kind: "on_demand" as const, product })),
+      ...sortedOnDemand.map((product) => ({
+        kind: "on_demand" as const,
+        product,
+      })),
     ];
   }
 
-  const combined: Array<{ item: VitrineGridItem<T>; index: number }> = [
-    ...stockProducts.map((product, index) => ({
-      item: { kind: "stock" as const, product },
-      index,
-    })),
-    ...onDemandProducts.map((product, offset) => ({
-      item: { kind: "on_demand" as const, product },
-      index: stockProducts.length + offset,
-    })),
+  const featuredOrder = new Map(
+    TOP_FEATURED_ON_DEMAND_NAMES.map((name, idx) => [
+      normalizeSearchText(name),
+      idx,
+    ]),
+  );
+
+  const topLaunches: OnDemandProductSpec[] = [];
+  const restOnDemand: OnDemandProductSpec[] = [];
+
+  for (const item of sortedOnDemand) {
+    if (featuredOrder.has(normalizeSearchText(item.name))) {
+      topLaunches.push(item);
+    } else {
+      restOnDemand.push(item);
+    }
+  }
+
+  topLaunches.sort(
+    (a, b) =>
+      (featuredOrder.get(normalizeSearchText(a.name)) ?? 99) -
+      (featuredOrder.get(normalizeSearchText(b.name)) ?? 99),
+  );
+
+  return [
+    ...topLaunches.map((product) => ({ kind: "on_demand" as const, product })),
+    ...stockProducts.map((product) => ({ kind: "stock" as const, product })),
+    ...restOnDemand.map((product) => ({ kind: "on_demand" as const, product })),
   ];
-
-  combined.sort((a, b) => {
-    const aApple =
-      a.item.kind === "on_demand" || isAppleProduct(a.item.product);
-    const bApple =
-      b.item.kind === "on_demand" || isAppleProduct(b.item.product);
-    if (aApple !== bApple) return aApple ? -1 : 1;
-
-    if (!aApple && !bApple) {
-      return a.index - b.index;
-    }
-
-    if (options.sortBy === "lacrados_primeiro") {
-      const aConditionGroup =
-        a.item.kind === "on_demand" ||
-        a.item.product.condition === "lacrado" ||
-        a.item.product.condition === "novo" ||
-        a.item.product.category === "iphone_lacrado"
-          ? 1
-          : 0;
-      const bConditionGroup =
-        b.item.kind === "on_demand" ||
-        b.item.product.condition === "lacrado" ||
-        b.item.product.condition === "novo" ||
-        b.item.product.category === "iphone_lacrado"
-          ? 1
-          : 0;
-      if (aConditionGroup !== bConditionGroup) {
-        return bConditionGroup - aConditionGroup;
-      }
-    }
-
-    const rankA = getModelOrderRank(a.item.product.name);
-    const rankB = getModelOrderRank(b.item.product.name);
-    if (rankA !== rankB) return rankB - rankA;
-
-    if (a.item.kind !== b.item.kind) {
-      return a.item.kind === "stock" ? -1 : 1;
-    }
-
-    if (a.item.kind === "stock" && b.item.kind === "stock") {
-      const featA = a.item.product.featured ? 1 : 0;
-      const featB = b.item.product.featured ? 1 : 0;
-      if (featA !== featB) return featB - featA;
-
-      const lacA =
-        a.item.product.condition === "lacrado" ||
-        a.item.product.category === "iphone_lacrado"
-          ? 1
-          : 0;
-      const lacB =
-        b.item.product.condition === "lacrado" ||
-        b.item.product.category === "iphone_lacrado"
-          ? 1
-          : 0;
-      if (lacA !== lacB) return lacB - lacA;
-    }
-
-    return a.index - b.index;
-  });
-
-  return combined.map((entry) => entry.item);
 }

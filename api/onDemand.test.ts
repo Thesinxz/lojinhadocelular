@@ -131,7 +131,7 @@ describe("onDemand helpers", () => {
     ).toBe(true);
   });
 
-  it("mergeVitrineWithOnDemand intercala lançamentos, estoque e sob encomenda na ordem decrescente de modelo", () => {
+  it("mergeVitrineWithOnDemand destaca 18 Pro Max e 18 Pro, seguidos pelos disponíveis e depois demais sob encomenda", () => {
     const stock = [
       {
         id: 10,
@@ -187,18 +187,49 @@ describe("onDemand helpers", () => {
     });
 
     const names = merged.map((entry) => entry.product.name);
-    expect(names.slice(0, 9)).toEqual([
-      "iPhone Duo",
+    expect(names.slice(0, 7)).toEqual([
       "iPhone 18 Pro Max",
       "iPhone 18 Pro",
       "iPhone 17 Pro Max 256GB",
-      "iPhone 17 Pro",
-      "iPhone Air",
-      "iPhone 17",
-      "iPhone 17e",
       "iPhone 16 Pro Max 256GB",
+      "iPhone 15 128GB",
+      "iPhone 13 128GB",
+      "Redmi Note 13 256GB",
     ]);
-    expect(names.at(-1)).toBe("Redmi Note 13 256GB");
+    expect(merged[7].kind).toBe("on_demand");
+    expect(names.slice(7)).toContain("iPhone Duo");
+    expect(names.slice(7)).toContain("iPhone 17 Pro");
+
+    // Quando pinTopLaunches=false (busca, unidade ou seminovo), todos os disponíveis vêm primeiro
+    const stockFirst = mergeVitrineWithOnDemand(stock, onDemand, {
+      sortBy: "relevancia",
+      priceKey: "todos",
+      pinTopLaunches: false,
+    });
+    expect(stockFirst.slice(0, 5).every((e) => e.kind === "stock")).toBe(true);
+    expect(stockFirst[5].product.name).toBe("iPhone Duo");
+
+    // Se iPhone 18 Pro Max já estiver em estoque, só o 18 Pro fica no topo como destaque sob encomenda
+    const stockWith18ProMax = [
+      {
+        id: 99,
+        name: "iPhone 18 Pro Max 256GB",
+        brand: "Apple",
+        category: "iphone_lacrado",
+        condition: "lacrado",
+        featured: false,
+        variants: [{ available: true, quantity: 1, storage: "256GB", version: "", color: "Black", priceCash: 1299900 }],
+      },
+      ...stock,
+    ];
+    const onDemandNo18Max = selectOnDemandCatalog(stockWith18ProMax, { limit: 12 });
+    const mergedWith18Max = mergeVitrineWithOnDemand(stockWith18ProMax, onDemandNo18Max, {
+      sortBy: "relevancia",
+      priceKey: "todos",
+    });
+    expect(mergedWith18Max[0].product.name).toBe("iPhone 18 Pro");
+    expect(mergedWith18Max[1].kind).toBe("stock");
+    expect(mergedWith18Max[1].product.name).toBe("iPhone 18 Pro Max 256GB");
 
     const byPrice = mergeVitrineWithOnDemand(stock, onDemand, {
       sortBy: "menor_preco",
@@ -212,6 +243,23 @@ describe("onDemand helpers", () => {
       priceKey: "2a4",
     });
     expect(priceFiltered.every((e) => e.kind === "stock")).toBe(true);
+
+    const onlyInStock = mergeVitrineWithOnDemand(stock, onDemand, {
+      sortBy: "relevancia",
+      priceKey: "todos",
+      availability: "pronta_entrega",
+    });
+    expect(onlyInStock).toHaveLength(stock.length);
+    expect(onlyInStock.every((e) => e.kind === "stock")).toBe(true);
+
+    const onlyOnDemand = mergeVitrineWithOnDemand(stock, onDemand, {
+      sortBy: "relevancia",
+      priceKey: "todos",
+      availability: "sob_encomenda",
+    });
+    expect(onlyOnDemand).toHaveLength(onDemand.length);
+    expect(onlyOnDemand.every((e) => e.kind === "on_demand")).toBe(true);
+    expect(onlyOnDemand[0].product.name).toBe("iPhone Duo");
 
     for (const modelName of ["iPhone Duo", "iPhone 18 Pro Max", "iPhone 18 Pro"]) {
       const spec = onDemand.find((item) => item.name === modelName);

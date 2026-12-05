@@ -139,12 +139,13 @@ describe("vitrineFilters", () => {
     expect(acima7.map((p) => p.name)).toEqual(["iPhone 16 Pro Max"]);
   });
 
-  it("interpreta e serializa parâmetros de URL incluindo iphones e unidade", () => {
+  it("interpreta e serializa parâmetros de URL incluindo iphones, estoque e unidade", () => {
     const parsed = parseVitrineSearchParams(
-      "?categoria=iphones&unidade=guia_lopes&faixa=2a4&gb=128GB&ordem=menor_preco&q=Estelar",
+      "?categoria=iphones&estoque=pronta_entrega&unidade=guia_lopes&faixa=2a4&gb=128GB&ordem=menor_preco&q=Estelar",
     );
     expect(parsed).toEqual({
       category: "iphones",
+      availability: "pronta_entrega",
       unit: "guia_lopes",
       priceKey: "2a4",
       storage: "128GB",
@@ -154,11 +155,17 @@ describe("vitrineFilters", () => {
 
     const rebuilt = buildVitrineSearchParams(parsed);
     expect(rebuilt.get("categoria")).toBe("iphones");
+    expect(rebuilt.get("estoque")).toBe("pronta_entrega");
     expect(rebuilt.get("unidade")).toBe("guia_lopes");
     expect(rebuilt.get("faixa")).toBe("2a4");
     expect(rebuilt.get("gb")).toBe("128GB");
     expect(rebuilt.get("ordem")).toBe("menor_preco");
     expect(rebuilt.get("q")).toBe("Estelar");
+
+    const onDemandOnly = parseVitrineSearchParams("?estoque=sob_encomenda");
+    expect(onDemandOnly.availability).toBe("sob_encomenda");
+    expect(buildVitrineSearchParams(onDemandOnly).get("estoque")).toBe("sob_encomenda");
+    expect(hasAnyActiveVitrineFilter(onDemandOnly)).toBe(true);
 
     const clean = buildVitrineSearchParams(DEFAULT_VITRINE_FILTER_STATE);
     expect(clean.toString()).toBe("");
