@@ -21,17 +21,17 @@ function Pill({ buyer }: { buyer: Buyer }) {
   const initials = `${buyer.firstName[0]}${buyer.lastInitial || buyer.firstName[1] || ""}`.toUpperCase();
   const label = `${buyer.firstName}${buyer.lastInitial ? ` ${buyer.lastInitial}.` : ""}`;
   return (
-    <li className="flex shrink-0 items-center gap-2.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 shadow-2xs">
+    <li className="flex shrink-0 items-center gap-2 sm:gap-2.5 rounded-full border border-neutral-200 bg-white px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-2xs">
       <span
         aria-hidden="true"
-        className="flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white"
+        className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full text-[10px] font-bold text-white"
         style={{ backgroundColor: colorFor(label) }}
       >
         {initials}
       </span>
       <span className="leading-tight">
-        <span className="block text-[13px] font-semibold text-[#1d1d1f]">{label}</span>
-        <span className="block text-[11px] text-[#6e6e73]">{buyer.model}</span>
+        <span className="block text-xs sm:text-[13px] font-semibold text-[#1d1d1f]">{label}</span>
+        <span className="block text-[10px] sm:text-[11px] text-[#6e6e73]">{buyer.model}</span>
       </span>
     </li>
   );
@@ -51,8 +51,8 @@ export default function SocialProofStrip() {
   const duration = Math.max(30, data.items.length * 4);
 
   return (
-    <section aria-label={data.title} className="border-y border-neutral-100 bg-[#fbfbfd] py-5">
-      <p className="mb-3 px-4 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#86868b]">{data.title}</p>
+    <section aria-label={data.title} className="border-y border-neutral-100 bg-[#fbfbfd] py-3 sm:py-5">
+      <p className="mb-2 sm:mb-3 px-4 text-center text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#86868b]">{data.title}</p>
       <div className="social-proof-viewport overflow-hidden">
         <div className="animate-marquee gap-3 px-3" style={{ animationDuration: `${duration}s` }}>
           <ul className="flex shrink-0 gap-3">
@@ -69,7 +69,7 @@ export default function SocialProofStrip() {
         </div>
       </div>
       {contact && (
-        <p className="mt-3 px-4 text-center text-[11px] text-[#86868b]">
+        <p className="mt-2 sm:mt-3 px-4 text-center text-[10px] sm:text-[11px] text-[#86868b]">
           Comprou com a gente e prefere não aparecer?{" "}
           <a
             href={waLink(contact, "Olá! Comprei na Lojinha do Celular e gostaria de não aparecer na faixa “Quem já comprou” do site.")}

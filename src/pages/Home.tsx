@@ -19,6 +19,8 @@ import {
   Clock,
   SlidersHorizontal,
   X,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import {
   HOME_SEO,
@@ -39,6 +41,7 @@ import SocialProofStrip from "@/components/SocialProofStrip";
 import { useShopSettings, sortProducts, type SortOption, waLink } from "@/lib/shop";
 import { DEMO_PRODUCTS } from "@/lib/catalogDemo";
 import { setPreferredStoreUnit } from "@/lib/storeUnit";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   buildSearchFallbackWhatsAppMessage,
   mergeVitrineWithOnDemand,
@@ -84,6 +87,9 @@ export default function Home() {
     () => countSecondaryFilters(urlFilters) > 0,
   );
   const [visibleCount, setVisibleCount] = useState(VITRINE_BATCH_SIZE);
+  const [mobileView, setMobileView] = useState<"grid" | "list">("grid");
+  const isMobile = useIsMobile();
+  const isMobileList = isMobile && mobileView === "list";
 
   const filterState: VitrineFilterState = useMemo(
     () => ({
@@ -263,6 +269,11 @@ export default function Home() {
   const remainingCount = Math.max(0, unifiedItems.length - visibleItems.length);
 
   const secondaryFilterCount = countSecondaryFilters(filterState);
+  const mobileExtraFilterCount =
+    secondaryFilterCount +
+    (urlFilters.unit !== "todas" ? 1 : 0) +
+    (urlFilters.category ? 1 : 0) +
+    (urlFilters.sortBy !== "relevancia" ? 1 : 0);
   const hasActiveFilters = hasAnyActiveVitrineFilter(filterState);
 
   const unitLabel =
@@ -305,68 +316,123 @@ export default function Home() {
       <SocialProofStrip />
 
       {/* 2. SEÇÃO VITRINE INTEGRADA (CLEAN / LIGHT) */}
-      <section id="vitrine" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10">
-        <div className="flex flex-col gap-4">
+      <section id="vitrine" className="mx-auto max-w-6xl scroll-mt-20 px-3 sm:px-4 py-5 sm:py-10">
+        <div className="flex flex-col gap-2.5 sm:gap-4">
           {/* Cabeçalho da Seção */}
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-baseline justify-between gap-2 sm:items-end">
             <div>
-              <h2 className="font-display text-2xl font-black tracking-tight text-neutral-900 sm:text-3xl">
+              <h2 className="font-display text-xl sm:text-3xl font-black tracking-tight text-neutral-900">
                 Vitrine de Produtos
               </h2>
-              <p className="text-xs text-neutral-500 sm:text-sm">
+              <p className="hidden sm:block text-sm text-neutral-500">
                 Aparelhos selecionados à pronta entrega e sob encomenda com garantia e procedência verificada.
               </p>
             </div>
-            <span className="text-xs text-neutral-400 font-medium">
+            <span className="shrink-0 text-[11px] sm:text-xs text-neutral-400 font-medium">
               {catalogStatusQuery.isLoading || productsQuery.isLoading
-                ? "Carregando catálogo…"
+                ? "Carregando…"
                 : urlFilters.availability === "pronta_entrega"
-                  ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "aparelho à pronta entrega" : "aparelhos à pronta entrega"}`
+                  ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "à pronta entrega" : "à pronta entrega"}`
                   : urlFilters.availability === "sob_encomenda"
-                    ? `${integratedOnDemand.length} ${integratedOnDemand.length === 1 ? "modelo sob encomenda" : "modelos sob encomenda"}`
+                    ? `${integratedOnDemand.length} sob encomenda`
                     : filteredProducts.length > 0 && integratedOnDemand.length > 0
-                      ? `${filteredProducts.length} à pronta entrega · ${integratedOnDemand.length} sob encomenda`
+                      ? `${filteredProducts.length} em estoque · ${integratedOnDemand.length} encomenda`
                       : filteredProducts.length > 0
-                        ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "produto disponível" : "produtos disponíveis"}`
+                        ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "disponível" : "disponíveis"}`
                         : integratedOnDemand.length > 0
-                          ? `${integratedOnDemand.length} ${integratedOnDemand.length === 1 ? "modelo sob encomenda" : "modelos sob encomenda"}`
-                          : "0 produtos disponíveis"}
+                          ? `${integratedOnDemand.length} sob encomenda`
+                          : "0 disponíveis"}
             </span>
           </div>
 
-          {/* Controles de Busca e Ordenação no estilo BLK Store */}
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Linha 1: Busca + (Mobile: Filtros & Grade/Lista | Desktop: Ordenação) */}
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Campo de Busca com botão limpar rápido */}
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 transition-colors" />
+            <div className="relative flex-1 min-w-0">
+              <Search className="pointer-events-none absolute left-3.5 sm:left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400 transition-colors" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Buscar modelo, cor ou capacidade"
+                placeholder="Buscar modelo, cor ou GB"
                 aria-label="Buscar produtos na vitrine"
-                className="w-full rounded-full border border-transparent bg-[#f5f5f7] py-3.5 pl-11 pr-10 text-sm text-[#1d1d1f] placeholder:text-neutral-400 outline-none transition-all duration-200 focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15"
+                className="w-full rounded-full border border-transparent bg-[#f5f5f7] py-2.5 sm:py-3.5 pl-9 sm:pl-11 pr-9 text-xs sm:text-sm text-[#1d1d1f] placeholder:text-neutral-400 outline-none transition-all duration-200 focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15"
               />
               {searchInput && (
                 <button
                   type="button"
                   onClick={() => handleSearchChange("")}
                   aria-label="Limpar busca"
-                  className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-neutral-200/80 text-neutral-600 transition hover:bg-neutral-300 hover:text-neutral-900 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-neutral-200/80 text-neutral-600 transition hover:bg-neutral-300 hover:text-neutral-900 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Seletor de Ordenação */}
-            <div className="relative flex items-center shrink-0">
+            {/* Mobile: botão compacto Filtros + alternador Grade / Lista */}
+            <div className="flex items-center gap-1.5 md:hidden shrink-0">
+              <button
+                type="button"
+                aria-expanded={filtersExpanded}
+                onClick={() => setFiltersExpanded((prev) => !prev)}
+                className={`inline-flex h-10 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-semibold transition ${
+                  filtersExpanded || mobileExtraFilterCount > 0
+                    ? "border-[#0071e3] bg-[#eef5ff] text-[#0066cc]"
+                    : "border-neutral-200 bg-white text-neutral-700"
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filtros</span>
+                {mobileExtraFilterCount > 0 && (
+                  <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#0071e3] px-1 text-[10px] font-bold text-white">
+                    {mobileExtraFilterCount}
+                  </span>
+                )}
+              </button>
+
+              <div
+                role="group"
+                aria-label="Modo de visualização"
+                className="flex h-10 items-center rounded-full border border-neutral-200 bg-white p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-label="Visualização em grade"
+                  aria-pressed={mobileView === "grid"}
+                  onClick={() => setMobileView("grid")}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
+                    mobileView === "grid"
+                      ? "bg-[#1d1d1f] text-white"
+                      : "text-neutral-500 hover:text-neutral-900"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Visualização em lista"
+                  aria-pressed={mobileView === "list"}
+                  onClick={() => setMobileView("list")}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition cursor-pointer ${
+                    mobileView === "list"
+                      ? "bg-[#1d1d1f] text-white"
+                      : "text-neutral-500 hover:text-neutral-900"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop: Seletor de Ordenação */}
+            <div className="relative hidden md:flex items-center shrink-0">
               <ArrowUpDown className="pointer-events-none absolute left-3.5 h-3.5 w-3.5 text-neutral-500" />
               <select
                 value={urlFilters.sortBy}
                 onChange={(e) => handleSortSelect(e.target.value as SortOption)}
                 aria-label="Ordenar produtos"
-                className="w-full sm:w-auto rounded-full border border-transparent bg-[#f5f5f7] py-3.5 pl-9 pr-8 text-xs font-semibold text-neutral-800 outline-none cursor-pointer transition-all duration-200 hover:bg-neutral-200/70 focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15"
+                className="w-auto rounded-full border border-transparent bg-[#f5f5f7] py-3.5 pl-9 pr-8 text-xs font-semibold text-neutral-800 outline-none cursor-pointer transition-all duration-200 hover:bg-neutral-200/70 focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15"
               >
                 <option value="relevancia">Lançamentos / Relevância</option>
                 <option value="menor_preco">Menor Preço</option>
@@ -376,11 +442,11 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Barra destacada de Disponibilidade (1 toque: Pronta entrega vs Sob encomenda) */}
+          {/* Linha 2: Barra destacada de Disponibilidade (1 toque: Todos / Pronta entrega / Sob encomenda) */}
           <div
             role="group"
             aria-label="Filtrar por disponibilidade"
-            className="flex items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {AVAILABILITY_FILTER_PILLS.map((pill) => {
               const isActive = urlFilters.availability === pill.value;
@@ -403,7 +469,7 @@ export default function Home() {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => handleAvailabilitySelect(pill.value)}
-                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-all duration-200 ${
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 sm:gap-1.5 rounded-full border px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold transition-all duration-200 ${
                     isActive
                       ? activeClass
                       : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
@@ -411,19 +477,22 @@ export default function Home() {
                 >
                   {pill.value === "pronta_entrega" && (
                     <span
-                      className={`h-2 w-2 rounded-full ${
+                      className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full ${
                         isActive ? "bg-white" : "bg-emerald-500"
                       }`}
                     />
                   )}
                   {pill.value === "sob_encomenda" && (
                     <span
-                      className={`h-2 w-2 rounded-full ${
+                      className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full ${
                         isActive ? "bg-neutral-950" : "bg-amber-400"
                       }`}
                     />
                   )}
-                  <span>{pill.label}</span>
+                  <span className="sm:hidden">
+                    {pill.value === "sob_encomenda" ? "Encomenda" : pill.label}
+                  </span>
+                  <span className="hidden sm:inline">{pill.label}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
                       isActive
@@ -440,8 +509,8 @@ export default function Home() {
             })}
           </div>
 
-          {/* Pílulas de Categoria */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Desktop: Pílulas de Categoria */}
+          <div className="hidden md:flex items-center gap-2 overflow-x-auto pb-1 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {visibleCategoryPills.map((pill) => {
               const isActive = urlFilters.category === pill.value;
               return (
@@ -461,8 +530,8 @@ export default function Home() {
             })}
           </div>
 
-          {/* Linha de Unidade + Botão Colapsável de Filtros (Preço e GB) */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Desktop: Linha de Unidade + Botão Colapsável de Filtros (Preço e GB) */}
+          <div className="hidden md:flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {UNIT_FILTER_PILLS.map((pill) => {
                 const isActive = urlFilters.unit === pill.value;
@@ -516,9 +585,80 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Gaveta colapsável de Preço (em centavos) e Armazenamento */}
+          {/* Gaveta colapsável de Filtros */}
           {filtersExpanded && (
             <div className="rounded-2xl border border-neutral-200/80 bg-white p-3.5 sm:p-4 shadow-2xs space-y-3 animate-in fade-in duration-150">
+              {/* Mobile only: Ordenação, Categorias e Unidade dentro da gaveta */}
+              <div className="space-y-3 md:hidden">
+                <div>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                    Ordenar por
+                  </p>
+                  <select
+                    value={urlFilters.sortBy}
+                    onChange={(e) => handleSortSelect(e.target.value as SortOption)}
+                    aria-label="Ordenar produtos no filtro"
+                    className="w-full rounded-full border border-neutral-200 bg-[#f5f5f7] px-3.5 py-2 text-xs font-semibold text-neutral-800 outline-none"
+                  >
+                    <option value="relevancia">Lançamentos / Relevância</option>
+                    <option value="menor_preco">Menor Preço</option>
+                    <option value="maior_preco">Maior Preço</option>
+                    <option value="modelo_recente">Modelo Recente</option>
+                  </select>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                    Categoria
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {visibleCategoryPills.map((pill) => {
+                      const isActive = urlFilters.category === pill.value;
+                      return (
+                        <button
+                          key={pill.label}
+                          type="button"
+                          onClick={() => handleCategorySelect(pill.value)}
+                          className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                            isActive
+                              ? "bg-[#1d1d1f] text-white"
+                              : "bg-[#f5f5f7] text-neutral-600"
+                          }`}
+                        >
+                          {pill.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                    Loja
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {UNIT_FILTER_PILLS.map((pill) => {
+                      const isActive = urlFilters.unit === pill.value;
+                      return (
+                        <button
+                          key={pill.value}
+                          type="button"
+                          onClick={() => handleUnitSelect(pill.value)}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                            isActive
+                              ? "bg-[#0071e3] text-white"
+                              : "bg-[#f5f5f7] text-neutral-600"
+                          }`}
+                        >
+                          {pill.value !== "todas" && <MapPin className="h-3 w-3" />}
+                          <span>{pill.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                   Faixa de preço no Pix
@@ -562,6 +702,18 @@ export default function Home() {
                       </button>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {hasActiveFilters && (
+                <div className="flex justify-end pt-1 md:hidden">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="cursor-pointer text-xs font-semibold text-[#0066cc] underline underline-offset-4"
+                  >
+                    Limpar filtros
+                  </button>
                 </div>
               )}
             </div>
@@ -701,7 +853,13 @@ export default function Home() {
             )
           ) : (
             <>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+              <div
+                className={
+                  isMobileList
+                    ? "mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-3 lg:grid-cols-4 md:gap-5"
+                    : "mt-3 sm:mt-4 grid grid-cols-2 gap-2.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4"
+                }
+              >
                 {visibleItems.map((item, i) =>
                   item.kind === "stock" ? (
                     <ProductCard
@@ -710,6 +868,7 @@ export default function Home() {
                       installmentsMax={s.installmentsMax}
                       fees={s.fees}
                       priority={i < 4}
+                      layout={isMobileList ? "list" : "grid"}
                     />
                   ) : (
                     <OnDemandCard
@@ -722,6 +881,7 @@ export default function Home() {
                           : "Lacrado"
                       }
                       priority={i < 4}
+                      layout={isMobileList ? "list" : "grid"}
                     />
                   ),
                 )}

@@ -128,7 +128,7 @@ export default function HeroBlk() {
     <section
       data-seasonal-dark="true"
       onClick={handleManualPlay}
-      className="relative flex min-h-[430px] sm:min-h-[580px] md:min-h-[680px] flex-col items-center justify-center overflow-hidden bg-neutral-950 px-4 py-10 sm:py-16 text-center select-none"
+      className="relative flex min-h-[250px] sm:min-h-[580px] md:min-h-[680px] flex-col items-center justify-center overflow-hidden bg-neutral-950 px-4 py-6 sm:py-16 text-center select-none"
     >
       {/* Elemento LCP real em WebP ultraleve, visível imediatamente antes do streaming do vídeo */}
       <picture
@@ -183,28 +183,31 @@ export default function HeroBlk() {
       {/* Conteúdo centralizado e perfeitamente enquadrado para celular */}
       <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-2 sm:px-4">
         {seasonal.theme.id !== "padrao" && seasonal.heroBadgeText && (
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/95 backdrop-blur-md">
-            <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-4 w-4 shrink-0" />
+          <div className="mb-2 sm:mb-3 inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-white/25 bg-white/10 px-3 sm:px-3.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold text-white/95 backdrop-blur-md">
+            <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span>{seasonal.heroBadgeText}</span>
           </div>
         )}
-        <h1 className="font-display text-[1.85rem] leading-[1.12] font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl drop-shadow-md sm:leading-tight">
+        <h1 className="font-display text-[1.5rem] leading-[1.12] font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl drop-shadow-md sm:leading-tight">
           Seu próximo iPhone é aqui na Lojinha.
         </h1>
-        <p className="mx-auto mt-2.5 sm:mt-4 max-w-2xl text-sm sm:text-lg md:text-xl text-white/90 drop-shadow-sm font-medium leading-relaxed">
+        <p className="mx-auto mt-1.5 max-w-md text-xs text-white/90 drop-shadow-sm font-medium leading-snug sm:hidden">
+          Lacrados e seminovos com garantia em Jardim, Guia Lopes e envio para todo o Brasil.
+        </p>
+        <p className="mx-auto mt-4 hidden max-w-2xl text-lg md:text-xl text-white/90 drop-shadow-sm font-medium leading-relaxed sm:block">
           iPhones lacrados e seminovos com garantia e procedência, pronta entrega em Jardim,
           Guia Lopes e região de Bonito, além de envio segurado para todo o Brasil.
         </p>
 
         {/* Botões de conversão com medidas ideais para não truncar palavras no celular */}
-        <div className="mt-5 sm:mt-8 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
+        <div className="mt-3.5 sm:mt-8 flex flex-wrap items-center justify-center gap-1.5 sm:gap-4">
           <a
             href="#vitrine"
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 sm:px-7 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-neutral-950 transition hover:bg-white/90 active:scale-[0.98] shadow-md"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 sm:px-7 py-2 sm:py-3 text-xs sm:text-sm font-bold text-neutral-950 transition hover:bg-white/90 active:scale-[0.98] shadow-md"
           >
             <span>Ver ofertas</span>
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </a>
           <button
             type="button"
@@ -214,16 +217,16 @@ export default function HeroBlk() {
                 "Olá! Gostaria de tirar uma dúvida sobre os iPhones da Lojinha do Celular",
               );
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] hover:bg-[#20ba59] px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white transition active:scale-[0.98] shadow-md cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] hover:bg-[#20ba59] px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-bold text-white transition active:scale-[0.98] shadow-md cursor-pointer"
           >
-            <WhatsAppIcon className="h-4 w-4 fill-white" />
+            <WhatsAppIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-white" />
             <span>Falar no WhatsApp</span>
           </button>
           {isTrocaFacilDomain ? (
             <a
               href="https://trocafacil.lojinhadocelular.com"
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
+              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
             >
               Avaliar meu iPhone
             </a>
@@ -231,7 +234,7 @@ export default function HeroBlk() {
             <Link
               to="/avaliacao"
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-5 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
+              className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-4 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-[0.98]"
             >
               Avaliar meu iPhone
             </Link>
