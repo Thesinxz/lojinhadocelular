@@ -45,6 +45,9 @@ export const SETTING_KEYS = {
   retentionClosedMonths: "retention_closed_months", // meses até apagar avaliações concluídas (0 = nunca apagar)
   privacyOfficerName: "privacy_officer_name", // nome do encarregado (DPO), mostrado na Política de Privacidade
   privacyEmail: "privacy_email", // e-mail do canal do titular (opcional), mostrado na Política de Privacidade
+  seasonalThemeMode: "seasonal_theme_mode", // "auto" | SeasonalThemeId ("natal", "padrao", ...)
+  seasonalThemeIntensity: "seasonal_theme_intensity", // "suave" | "media" | "off"
+  seasonalThemeCustomBadge: "seasonal_theme_custom_badge", // texto opcional curto do selo sazonal
   adminPassword: "admin_password", // nunca exposta publicamente
 } as const;
 
@@ -313,6 +316,9 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   retention_closed_months: "60",
   privacy_officer_name: "",
   privacy_email: "",
+  seasonal_theme_mode: "natal",
+  seasonal_theme_intensity: "suave",
+  seasonal_theme_custom_badge: "",
   admin_password: "lojinha123",
 };
 

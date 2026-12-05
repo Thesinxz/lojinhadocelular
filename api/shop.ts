@@ -63,6 +63,9 @@ export const PUBLIC_SETTING_KEYS = [
   SETTING_KEYS.retentionClosedMonths,
   SETTING_KEYS.privacyOfficerName,
   SETTING_KEYS.privacyEmail,
+  SETTING_KEYS.seasonalThemeMode,
+  SETTING_KEYS.seasonalThemeIntensity,
+  SETTING_KEYS.seasonalThemeCustomBadge,
 ] as const;
 
 const CATALOG_EDGE_CACHE = "public, max-age=30, s-maxage=120, stale-while-revalidate=300";

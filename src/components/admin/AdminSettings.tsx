@@ -28,6 +28,7 @@ import PrivacySection from "@/components/admin/PrivacySection";
 import ValuationSimulator from "@/components/admin/ValuationSimulator";
 import EvaluationSettingsSection from "@/components/admin/evaluations/EvaluationSettingsSection";
 import AutoMessagesSection from "@/components/admin/evaluations/AutoMessagesSection";
+import SeasonalThemeSection from "@/components/admin/SeasonalThemeSection";
 
 const TABS = [
   { id: "loja", label: "Loja", icon: Store },
@@ -243,6 +244,21 @@ export default function AdminSettings() {
           </Field>
         </div>
       </section>
+
+      <SeasonalThemeSection
+        mode={values[SETTING_KEYS.seasonalThemeMode] ?? "natal"}
+        intensity={values[SETTING_KEYS.seasonalThemeIntensity] ?? "suave"}
+        customBadge={values[SETTING_KEYS.seasonalThemeCustomBadge] ?? ""}
+        onChangeMode={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeMode]: next }))
+        }
+        onChangeIntensity={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeIntensity]: next }))
+        }
+        onChangeCustomBadge={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeCustomBadge]: next }))
+        }
+      />
 
       </div>
 
@@ -509,6 +525,21 @@ export default function AdminSettings() {
         </div>
       </section>
 
+      <SeasonalThemeSection
+        mode={values[SETTING_KEYS.seasonalThemeMode] ?? "natal"}
+        intensity={values[SETTING_KEYS.seasonalThemeIntensity] ?? "suave"}
+        customBadge={values[SETTING_KEYS.seasonalThemeCustomBadge] ?? ""}
+        onChangeMode={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeMode]: next }))
+        }
+        onChangeIntensity={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeIntensity]: next }))
+        }
+        onChangeCustomBadge={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeCustomBadge]: next }))
+        }
+      />
+
       </div>
 
       <div className={tab === "pagamento" ? "space-y-6" : "hidden"}>
@@ -604,6 +635,21 @@ export default function AdminSettings() {
           </div>
         </div>
       </section>
+
+      <SeasonalThemeSection
+        mode={values[SETTING_KEYS.seasonalThemeMode] ?? "natal"}
+        intensity={values[SETTING_KEYS.seasonalThemeIntensity] ?? "suave"}
+        customBadge={values[SETTING_KEYS.seasonalThemeCustomBadge] ?? ""}
+        onChangeMode={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeMode]: next }))
+        }
+        onChangeIntensity={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeIntensity]: next }))
+        }
+        onChangeCustomBadge={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeCustomBadge]: next }))
+        }
+      />
 
       </div>
 
@@ -702,6 +748,21 @@ export default function AdminSettings() {
           </div>
         )}
       </section>
+
+      <SeasonalThemeSection
+        mode={values[SETTING_KEYS.seasonalThemeMode] ?? "natal"}
+        intensity={values[SETTING_KEYS.seasonalThemeIntensity] ?? "suave"}
+        customBadge={values[SETTING_KEYS.seasonalThemeCustomBadge] ?? ""}
+        onChangeMode={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeMode]: next }))
+        }
+        onChangeIntensity={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeIntensity]: next }))
+        }
+        onChangeCustomBadge={(next) =>
+          setValues((v) => ({ ...v, [SETTING_KEYS.seasonalThemeCustomBadge]: next }))
+        }
+      />
 
       </div>
 

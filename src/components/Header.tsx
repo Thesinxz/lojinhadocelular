@@ -5,11 +5,14 @@ import { openWhatsAppModal } from "@/lib/whatsappModal";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import { useCart } from "@/lib/cart";
 import { getMainStoreUrl } from "@/lib/shop";
+import { useSeasonalTheme } from "@/hooks/useSeasonalTheme";
+import { SeasonalOrnamentIcon } from "./seasonal/SeasonalOrnaments";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const { totalItems, openCart } = useCart();
+  const seasonal = useSeasonalTheme();
 
   useEffect(() => {
     if (!open) return;
@@ -52,13 +55,20 @@ export default function Header() {
               className="flex items-center gap-2.5 transition hover:opacity-90"
               aria-label="Lojinha do Celular - Início"
             >
-              <img
-                src="/images/logo-icon-nav.webp"
-                alt="Logo Lojinha do Celular"
-                width={25}
-                height={36}
-                className="h-9 w-auto object-contain"
-              />
+              <div className="relative inline-flex shrink-0">
+                <img
+                  src="/images/logo-icon-nav.webp"
+                  alt="Logo Lojinha do Celular"
+                  width={25}
+                  height={36}
+                  className="h-9 w-auto object-contain"
+                />
+                {seasonal.theme.ornament !== "none" && (
+                  <span className="pointer-events-none absolute -top-1.5 -right-2.5 drop-shadow-xs">
+                    <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-4 w-4" />
+                  </span>
+                )}
+              </div>
               <div className="leading-tight">
                 <span className="block font-display text-base font-bold text-neutral-900 tracking-tight">
                   Lojinha do Celular
@@ -74,13 +84,20 @@ export default function Header() {
               className="flex items-center gap-2.5 transition hover:opacity-90"
               aria-label="Lojinha do Celular - Início"
             >
-              <img
-                src="/images/logo-icon-nav.webp"
-                alt="Logo Lojinha do Celular"
-                width={25}
-                height={36}
-                className="h-9 w-auto object-contain"
-              />
+              <div className="relative inline-flex shrink-0">
+                <img
+                  src="/images/logo-icon-nav.webp"
+                  alt="Logo Lojinha do Celular"
+                  width={25}
+                  height={36}
+                  className="h-9 w-auto object-contain"
+                />
+                {seasonal.theme.ornament !== "none" && (
+                  <span className="pointer-events-none absolute -top-1.5 -right-2.5 drop-shadow-xs">
+                    <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-4 w-4" />
+                  </span>
+                )}
+              </div>
               <div className="leading-tight">
                 <span className="block font-display text-base font-bold text-neutral-900 tracking-tight">
                   Lojinha do Celular

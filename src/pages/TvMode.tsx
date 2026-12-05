@@ -7,6 +7,12 @@ import { formatBRL, installmentFromFees, CATEGORIES } from "@contracts/types";
 import { useShopSettings, optimizeImageUrl, waLink } from "@/lib/shop";
 import { IPHONE_CATALOG } from "@/lib/iphoneCatalog";
 import { createProductShareSlug } from "@/lib/productUrls";
+import { useSeasonalTheme } from "@/hooks/useSeasonalTheme";
+import SeasonalCanvasOverlay from "@/components/seasonal/SeasonalCanvasOverlay";
+import {
+  HeroWarmLights,
+  SeasonalOrnamentIcon,
+} from "@/components/seasonal/SeasonalOrnaments";
 
 const SLIDE_SECONDS = 7;
 
@@ -153,14 +159,28 @@ export default function TvMode() {
   }
 
   const [hideBars, setHideBars] = useState(false);
+  const seasonal = useSeasonalTheme();
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#070709] text-white select-none overflow-hidden">
+      <SeasonalCanvasOverlay
+        particle={seasonal.theme.particle}
+        intensity={seasonal.intensity}
+        darkSurface
+      />
+      {seasonal.theme.heroLights && <HeroWarmLights />}
       {/* Barra superior Showroom */}
       {!hideBars && (
-        <header className="flex items-center justify-between border-b border-white/10 bg-black/40 backdrop-blur-md px-6 py-3 shrink-0">
+        <header className="relative z-10 flex items-center justify-between border-b border-white/10 bg-black/40 backdrop-blur-md px-6 py-3 shrink-0">
           <div className="flex items-center gap-3">
-            <img src="/images/logo-icon.png" alt="Logo" className="h-9 w-auto object-contain md:h-10" />
+            <div className="relative inline-flex shrink-0">
+              <img src="/images/logo-icon.png" alt="Logo" className="h-9 w-auto object-contain md:h-10" />
+              {seasonal.theme.ornament !== "none" && (
+                <span className="pointer-events-none absolute -top-1.5 -right-2.5 drop-shadow-xs">
+                  <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-5 w-5" />
+                </span>
+              )}
+            </div>
             <div className="leading-tight">
               <div className="flex items-center gap-2">
                 <span className="block font-display text-lg font-bold text-white md:text-xl">Lojinha do Celular</span>
@@ -175,6 +195,12 @@ export default function TvMode() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            {seasonal.theme.id !== "padrao" && (
+              <div className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 backdrop-blur-sm px-3.5 py-1.5 text-xs font-semibold text-white md:flex">
+                <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-4 w-4" />
+                <span>{seasonal.cardBadgeText || seasonal.theme.name}</span>
+              </div>
+            )}
             <div className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 backdrop-blur-sm px-4 py-1.5 text-xs font-semibold text-neutral-200 md:flex">
               <ShieldCheck className="h-4 w-4 text-emerald-400" /> Aparelhos com até 1 ano de garantia
             </div>

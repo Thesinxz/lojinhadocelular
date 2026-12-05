@@ -29,6 +29,11 @@ import {
 } from "./permissions";
 import { can } from "@contracts/permissions";
 import { SETTING_KEYS } from "@contracts/types";
+import {
+  normalizeSeasonalIntensity,
+  normalizeSeasonalThemeMode,
+  sanitizeSeasonalCustomBadge,
+} from "../contracts/seasonalThemes";
 import { adminUsersRouter } from "./adminUsers";
 import { getErpCatalog, clearErpCache } from "./erp/service";
 import { getErpOverride, saveErpOverride, type ErpProductOverride } from "./erp/overrides";
@@ -486,6 +491,21 @@ export const adminRouter = createRouter({
       // A configuração do motor é saneada no servidor (valores inválidos voltam ao padrão).
       if (SETTING_KEYS.valuationConfig in values) {
         values[SETTING_KEYS.valuationConfig] = JSON.stringify(parseValuationConfig(values[SETTING_KEYS.valuationConfig]));
+      }
+      if (SETTING_KEYS.seasonalThemeMode in values) {
+        values[SETTING_KEYS.seasonalThemeMode] = normalizeSeasonalThemeMode(
+          values[SETTING_KEYS.seasonalThemeMode],
+        );
+      }
+      if (SETTING_KEYS.seasonalThemeIntensity in values) {
+        values[SETTING_KEYS.seasonalThemeIntensity] = normalizeSeasonalIntensity(
+          values[SETTING_KEYS.seasonalThemeIntensity],
+        );
+      }
+      if (SETTING_KEYS.seasonalThemeCustomBadge in values) {
+        values[SETTING_KEYS.seasonalThemeCustomBadge] = sanitizeSeasonalCustomBadge(
+          values[SETTING_KEYS.seasonalThemeCustomBadge],
+        );
       }
       const current = await withResolvedValuation(await getAdminSettings());
       const changedKeys = Object.keys(values).filter(

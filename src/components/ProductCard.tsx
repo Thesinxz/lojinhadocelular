@@ -35,6 +35,11 @@ import {
   resolveCartUnitFromAvailability,
   setPreferredStoreUnit,
 } from "@/lib/storeUnit";
+import { useSeasonalTheme } from "@/hooks/useSeasonalTheme";
+import {
+  ChristmasWreathIcon,
+  SeasonalSnowflakeIcon,
+} from "./seasonal/SeasonalOrnaments";
 
 export default function ProductCard({
   product,
@@ -95,6 +100,7 @@ export default function ProductCard({
   const inCompare = compare.has(product.id);
   const shop = useShopSettings();
   const whatsapp = shop.whatsappJardim || shop.whatsappGll || "5567992086012";
+  const seasonal = useSeasonalTheme();
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -190,8 +196,14 @@ export default function ProductCard({
                 key={badge.label}
                 className="inline-flex items-center gap-1 rounded-full bg-[#ff3b30] px-2.5 py-0.5 text-[9px] sm:text-[10px] font-black uppercase tracking-wide text-white shadow-xs animate-in fade-in"
               >
-                <Flame className="h-3 w-3 fill-white" />
-                {badge.label}
+                {seasonal.theme.id === "natal" ? (
+                  <SeasonalSnowflakeIcon className="h-3 w-3 text-sky-100" />
+                ) : (
+                  <Flame className="h-3 w-3 fill-white" />
+                )}
+                {seasonal.theme.id !== "padrao" && seasonal.cardBadgeText
+                  ? seasonal.cardBadgeText
+                  : badge.label}
               </span>
             ) : isSeminovo ? (
               <span
@@ -210,6 +222,14 @@ export default function ProductCard({
             )
           )}
         </div>
+        {seasonal.theme.id === "natal" && (
+          <span
+            className="pointer-events-none absolute right-2.5 top-2.5 z-10 opacity-85"
+            aria-hidden="true"
+          >
+            <ChristmasWreathIcon className="h-5 w-5" />
+          </span>
+        )}
       </div>
 
       {/* Conteúdo do Card */}

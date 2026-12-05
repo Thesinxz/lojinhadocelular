@@ -10,6 +10,8 @@ import { getMainStoreUrl } from "./lib/shop";
 import { usePageViewTracking } from "./lib/usePageViewTracking";
 import { loadProdutoPage } from "./lib/routePrefetch";
 import { useWhatsAppModalRequested } from "./lib/whatsappModal";
+import SeasonalCanvasOverlay from "./components/seasonal/SeasonalCanvasOverlay";
+import { useSeasonalTheme } from "./hooks/useSeasonalTheme";
 
 // Rotas e overlays carregados sob demanda para enxugar o primeiro bundle no mobile
 const Produto = lazy(loadProdutoPage);
@@ -84,6 +86,7 @@ export default function App() {
   const isTrocaFacilDomain =
     typeof window !== "undefined" &&
     window.location.hostname.includes("trocafacil");
+  const seasonal = useSeasonalTheme();
 
   usePageViewTracking(!isTv && !isAdmin);
 
@@ -153,26 +156,36 @@ export default function App() {
 
   if (isTradeIn) {
     return (
-      <Suspense
-        fallback={
-          <div className="flex min-h-[100dvh] items-center justify-center bg-[#fbfbfd]">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#e5e5e7] border-t-[#1d1d1f]" />
-          </div>
-        }
-      >
-        <Routes>
-          <Route path="/" element={<TradeIn />} />
-          <Route path="/avaliacao" element={<TradeIn />} />
-          <Route path="/troca" element={<TradeIn />} />
-          {isTrocaFacilDomain && <Route path="*" element={<TradeIn />} />}
-        </Routes>
-      </Suspense>
+      <>
+        <SeasonalCanvasOverlay
+          particle={seasonal.theme.particle}
+          intensity={seasonal.intensity}
+        />
+        <Suspense
+          fallback={
+            <div className="flex min-h-[100dvh] items-center justify-center bg-[#fbfbfd]">
+              <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#e5e5e7] border-t-[#1d1d1f]" />
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<TradeIn />} />
+            <Route path="/avaliacao" element={<TradeIn />} />
+            <Route path="/troca" element={<TradeIn />} />
+            {isTrocaFacilDomain && <Route path="*" element={<TradeIn />} />}
+          </Routes>
+        </Suspense>
+      </>
     );
   }
 
   return (
     <CartProvider>
       <CompareProvider>
+        <SeasonalCanvasOverlay
+          particle={seasonal.theme.particle}
+          intensity={seasonal.intensity}
+        />
         <div className="flex min-h-[100dvh] flex-col bg-[#fbfbfd] font-sans text-[#1d1d1f] antialiased">
           <ScrollToHash />
           <Header />

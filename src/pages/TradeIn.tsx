@@ -46,6 +46,8 @@ import VisualConditionStep from "@/pages/tradein/steps/VisualConditionStep";
 import PhotosStep from "@/pages/tradein/steps/PhotosStep";
 import UnitStep from "@/pages/tradein/steps/UnitStep";
 import SummaryStep from "@/pages/tradein/steps/SummaryStep";
+import { useSeasonalTheme } from "@/hooks/useSeasonalTheme";
+import { SeasonalOrnamentIcon } from "@/components/seasonal/SeasonalOrnaments";
 
 /** Progresso do cliente na aba (sem CPF e sem fotos): sobrevive a recarregar a página ou a um corte de conexão. */
 const PROGRESS_KEY = "lojinha_tradein_progress_v1";
@@ -66,6 +68,7 @@ function readSavedProgress(): { step: number; data: EvaluationData; lgpdConsent:
 
 export default function TradeIn() {
   const settings = useShopSettings();
+  const seasonal = useSeasonalTheme();
   const fallbackDestination = settings.whatsappJardim || settings.whatsappGll || "5567992086012";
   const submitMutation = trpc.shop.submitEvaluation.useMutation();
   const preparePhotoUploadMutation = trpc.shop.prepareEvaluationPhotoUpload.useMutation();
@@ -634,14 +637,27 @@ export default function TradeIn() {
         {/* Header Compacto */}
         <header className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-2">
-            <img
-              src="/images/logo-icon.png"
-              alt="Lojinha do Celular"
-              className="h-7 w-auto object-contain"
-            />
+            <div className="relative inline-flex shrink-0">
+              <img
+                src="/images/logo-icon.png"
+                alt="Lojinha do Celular"
+                className="h-7 w-auto object-contain"
+              />
+              {seasonal.theme.ornament !== "none" && (
+                <span className="pointer-events-none absolute -top-1.5 -right-2 drop-shadow-xs">
+                  <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-4 w-4" />
+                </span>
+              )}
+            </div>
             <span className="font-display text-xs font-bold tracking-[0.2em] text-[#1d1d1f] uppercase">
               TROCA FÁCIL
             </span>
+            {seasonal.theme.id !== "padrao" && (
+              <span className="hidden rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600 sm:inline-flex items-center gap-1">
+                <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-3.5 w-3.5" />
+                <span>{seasonal.cardBadgeText || seasonal.theme.shortLabel}</span>
+              </span>
+            )}
           </div>
           <a
             href={mainStoreUrl}

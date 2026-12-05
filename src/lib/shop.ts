@@ -41,6 +41,9 @@ export function useShopSettings() {
     retentionClosedMonths: Number(s[SETTING_KEYS.retentionClosedMonths] ?? "60"),
     privacyOfficerName: s[SETTING_KEYS.privacyOfficerName] ?? "",
     privacyEmail: s[SETTING_KEYS.privacyEmail] ?? "",
+    seasonalThemeMode: s[SETTING_KEYS.seasonalThemeMode] ?? "natal",
+    seasonalThemeIntensity: s[SETTING_KEYS.seasonalThemeIntensity] ?? "suave",
+    seasonalThemeCustomBadge: s[SETTING_KEYS.seasonalThemeCustomBadge] ?? "",
   };
 }
 

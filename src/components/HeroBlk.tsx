@@ -3,6 +3,12 @@ import { Link } from "react-router";
 import { ArrowRight, Play } from "lucide-react";
 import { openWhatsAppModal } from "@/lib/whatsappModal";
 import { WhatsAppIcon } from "./WhatsAppIcon";
+import { useSeasonalTheme } from "@/hooks/useSeasonalTheme";
+import {
+  ChristmasWreathIcon,
+  HeroWarmLights,
+  SeasonalOrnamentIcon,
+} from "./seasonal/SeasonalOrnaments";
 
 type NetworkInformationLike = {
   saveData?: boolean;
@@ -30,6 +36,7 @@ export default function HeroBlk() {
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [videoEnabled, setVideoEnabled] = useState(() => !isConstrainedConnection());
   const videoSrc = useMemo(() => getHeroVideoSrc(), []);
+  const seasonal = useSeasonalTheme();
   const isTrocaFacilDomain =
     typeof window !== "undefined" && window.location.hostname.includes("trocafacil");
 
@@ -119,6 +126,7 @@ export default function HeroBlk() {
 
   return (
     <section
+      data-seasonal-dark="true"
       onClick={handleManualPlay}
       className="relative flex min-h-[430px] sm:min-h-[580px] md:min-h-[680px] flex-col items-center justify-center overflow-hidden bg-neutral-950 px-4 py-10 sm:py-16 text-center select-none"
     >
@@ -159,8 +167,27 @@ export default function HeroBlk() {
       {/* Overlay de gradiente cinematográfico para contraste perfeito e letreiro visível */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/35 to-black/85 pointer-events-none" />
 
+      {/* Detalhes sazonais sutis sem alterar as cores originais do Hero */}
+      {seasonal.theme.heroLights && <HeroWarmLights />}
+      {seasonal.theme.id === "natal" && (
+        <>
+          <div className="pointer-events-none absolute left-5 top-5 z-10 hidden opacity-90 sm:block">
+            <ChristmasWreathIcon className="h-12 w-12 drop-shadow-lg" />
+          </div>
+          <div className="pointer-events-none absolute right-5 top-5 z-10 hidden opacity-90 sm:block">
+            <ChristmasWreathIcon className="h-12 w-12 drop-shadow-lg" />
+          </div>
+        </>
+      )}
+
       {/* Conteúdo centralizado e perfeitamente enquadrado para celular */}
       <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-2 sm:px-4">
+        {seasonal.theme.id !== "padrao" && seasonal.heroBadgeText && (
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/95 backdrop-blur-md">
+            <SeasonalOrnamentIcon kind={seasonal.theme.ornament} className="h-4 w-4 shrink-0" />
+            <span>{seasonal.heroBadgeText}</span>
+          </div>
+        )}
         <h1 className="font-display text-[1.85rem] leading-[1.12] font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl drop-shadow-md sm:leading-tight">
           Seu próximo iPhone é aqui na Lojinha.
         </h1>

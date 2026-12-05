@@ -165,6 +165,27 @@
   }
 }
 
+/* Micro-luzinhas sazonais sutis (Hero e Modo TV) */
+@keyframes seasonal-warm-glow {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+.seasonal-warm-light {
+  animation: seasonal-warm-glow 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-warm-light {
+    animation: none;
+    opacity: 0.85;
+  }
+}
+
 /*
  * iOS/Safari dá zoom automático ao focar um campo com fonte menor que 16px (e não volta sozinho).
  * Em telas de toque, campos de texto usam no mínimo 16px; o resto do visual não muda.
