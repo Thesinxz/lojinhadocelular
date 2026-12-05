@@ -6,6 +6,7 @@ import {
   buildSearchFallbackWhatsAppMessage,
   extractProductNameFromSlug,
   isTrpcNotFoundError,
+  mergeVitrineWithOnDemand,
   selectOnDemandCatalog,
 } from "../src/lib/onDemand";
 
@@ -116,5 +117,77 @@ describe("onDemand helpers", () => {
     expect(
       filteredStorage.every((p) => p.capacities.includes("64GB")),
     ).toBe(true);
+  });
+
+  it("mergeVitrineWithOnDemand intercala estoque e sob encomenda na ordem decrescente de modelo", () => {
+    const stock = [
+      {
+        id: 1,
+        name: "iPhone 16 Pro Max 256GB",
+        brand: "Apple",
+        category: "iphone_lacrado",
+        condition: "lacrado",
+        featured: false,
+        variants: [{ available: true, quantity: 1, storage: "256GB", version: "", color: "Natural", priceCash: 749000 }],
+      },
+      {
+        id: 2,
+        name: "iPhone 15 128GB",
+        brand: "Apple",
+        category: "iphone_lacrado",
+        condition: "lacrado",
+        featured: false,
+        variants: [{ available: true, quantity: 1, storage: "128GB", version: "", color: "Preto", priceCash: 459000 }],
+      },
+      {
+        id: 3,
+        name: "iPhone 13 128GB",
+        brand: "Apple",
+        category: "iphone_seminovo",
+        condition: "seminovo",
+        featured: false,
+        variants: [{ available: true, quantity: 1, storage: "128GB", version: "", color: "Estelar", priceCash: 289000 }],
+      },
+      {
+        id: 4,
+        name: "Redmi Note 13 256GB",
+        brand: "Xiaomi",
+        category: "android",
+        condition: "lacrado",
+        featured: false,
+        variants: [{ available: true, quantity: 1, storage: "256GB", version: "", color: "Preto", priceCash: 139000 }],
+      },
+    ];
+
+    const onDemand = selectOnDemandCatalog(stock, { limit: 4 });
+    const merged = mergeVitrineWithOnDemand(stock, onDemand, {
+      sortBy: "relevancia",
+      priceKey: "todos",
+    });
+
+    const names = merged.map((entry) => entry.product.name);
+    expect(names).toEqual([
+      "iPhone 16 Pro Max 256GB",
+      "iPhone 16 Pro",
+      "iPhone 16",
+      "iPhone 16e",
+      "iPhone 15 Pro Max",
+      "iPhone 15 128GB",
+      "iPhone 13 128GB",
+      "Redmi Note 13 256GB",
+    ]);
+
+    const byPrice = mergeVitrineWithOnDemand(stock, onDemand, {
+      sortBy: "menor_preco",
+      priceKey: "todos",
+    });
+    expect(byPrice.slice(0, 4).every((e) => e.kind === "stock")).toBe(true);
+    expect(byPrice.slice(4).every((e) => e.kind === "on_demand")).toBe(true);
+
+    const priceFiltered = mergeVitrineWithOnDemand(stock, onDemand, {
+      sortBy: "relevancia",
+      priceKey: "2a4",
+    });
+    expect(priceFiltered.every((e) => e.kind === "stock")).toBe(true);
   });
 });

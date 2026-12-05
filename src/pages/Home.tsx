@@ -41,6 +41,7 @@ import { DEMO_PRODUCTS } from "@/lib/catalogDemo";
 import { setPreferredStoreUnit } from "@/lib/storeUnit";
 import {
   buildSearchFallbackWhatsAppMessage,
+  mergeVitrineWithOnDemand,
   selectOnDemandCatalog,
 } from "@/lib/onDemand";
 import { openWhatsAppModal } from "@/lib/whatsappModal";
@@ -81,7 +82,6 @@ export default function Home() {
     () => countSecondaryFilters(urlFilters) > 0,
   );
   const [visibleCount, setVisibleCount] = useState(VITRINE_BATCH_SIZE);
-  const [showAllOnDemand, setShowAllOnDemand] = useState(false);
 
   const filterState: VitrineFilterState = useMemo(
     () => ({
@@ -179,12 +179,6 @@ export default function Home() {
     [allProducts, filterState],
   );
 
-  const visibleProducts = useMemo(
-    () => sliceVitrineBatch(filteredProducts, visibleCount),
-    [filteredProducts, visibleCount],
-  );
-  const remainingCount = Math.max(0, filteredProducts.length - visibleProducts.length);
-
   const storageOptions = useMemo(() => extractStorageOptions(allProducts), [allProducts]);
   const visibleCategoryPills = useMemo(() => {
     if (catalogStatusQuery.isLoading || productsQuery.isLoading) {
@@ -203,6 +197,36 @@ export default function Home() {
       }),
     [allProducts, filterState.search, filterState.category, filterState.storage],
   );
+
+  const integratedOnDemand = useMemo(() => {
+    if (
+      isErpEnabled &&
+      (catalogStatus === "offline" ||
+        catalogStatus === "config_error" ||
+        catalogStatus === "empty")
+    ) {
+      return [];
+    }
+    if (urlFilters.priceKey !== "todos") {
+      return [];
+    }
+    return onDemandProducts;
+  }, [isErpEnabled, catalogStatus, urlFilters.priceKey, onDemandProducts]);
+
+  const unifiedItems = useMemo(
+    () =>
+      mergeVitrineWithOnDemand(filteredProducts, integratedOnDemand, {
+        sortBy: urlFilters.sortBy,
+        priceKey: urlFilters.priceKey,
+      }),
+    [filteredProducts, integratedOnDemand, urlFilters.sortBy, urlFilters.priceKey],
+  );
+
+  const visibleItems = useMemo(
+    () => sliceVitrineBatch(unifiedItems, visibleCount),
+    [unifiedItems, visibleCount],
+  );
+  const remainingCount = Math.max(0, unifiedItems.length - visibleItems.length);
 
   const secondaryFilterCount = countSecondaryFilters(filterState);
   const hasActiveFilters = hasAnyActiveVitrineFilter(filterState);
@@ -256,13 +280,19 @@ export default function Home() {
                 Vitrine de Produtos
               </h2>
               <p className="text-xs text-neutral-500 sm:text-sm">
-                Aparelhos selecionados à pronta entrega com garantia e procedência verificada.
+                Aparelhos selecionados à pronta entrega e sob encomenda com garantia e procedência verificada.
               </p>
             </div>
             <span className="text-xs text-neutral-400 font-medium">
               {catalogStatusQuery.isLoading || productsQuery.isLoading
                 ? "Carregando catálogo…"
-                : `${filteredProducts.length} ${filteredProducts.length === 1 ? "produto disponível" : "produtos disponíveis"}`}
+                : filteredProducts.length > 0 && integratedOnDemand.length > 0
+                  ? `${filteredProducts.length} à pronta entrega · ${integratedOnDemand.length} sob encomenda`
+                  : filteredProducts.length > 0
+                    ? `${filteredProducts.length} ${filteredProducts.length === 1 ? "produto disponível" : "produtos disponíveis"}`
+                    : integratedOnDemand.length > 0
+                      ? `${integratedOnDemand.length} ${integratedOnDemand.length === 1 ? "modelo sob encomenda" : "modelos sob encomenda"}`
+                      : "0 produtos disponíveis"}
             </span>
           </div>
 
@@ -445,7 +475,7 @@ export default function Home() {
                 <ProductCardSkeleton key={idx} />
               ))}
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : unifiedItems.length === 0 ? (
             isErpEnabled && catalogStatus === "offline" ? (
               <div className="mt-8 rounded-3xl border border-amber-200/80 bg-amber-50/70 p-8 text-center sm:p-12 shadow-sm">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
@@ -512,94 +542,76 @@ export default function Home() {
                 </div>
               </div>
             ) : (
-              <>
-                <div className="mt-8 rounded-3xl border border-neutral-200/80 bg-white p-8 text-center sm:p-12 shadow-sm">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
-                    <Search className="h-6 w-6" />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-neutral-900 sm:text-xl">
-                    Não achou? A gente consegue pra você
-                  </h3>
-                  <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-neutral-500">
-                    Nem todo modelo aparece à pronta entrega no site. Chama no WhatsApp que verificamos na hora ou fazemos sob encomenda!
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    {hasActiveFilters && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearFilters();
-                        }}
-                        className="cursor-pointer rounded-full border border-neutral-200 bg-neutral-100 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-200"
-                      >
-                        Limpar filtros
-                      </button>
-                    )}
-                    {directUnitPhone ? (
-                      <a
-                        href={waLink(directUnitPhone, searchFallbackMessage)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm"
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        <span>Pedir no WhatsApp</span>
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => openWhatsAppModal(searchFallbackMessage)}
-                        className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm cursor-pointer"
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        <span>Pedir no WhatsApp</span>
-                      </button>
-                    )}
-                  </div>
+              <div className="mt-8 rounded-3xl border border-neutral-200/80 bg-white p-8 text-center sm:p-12 shadow-sm">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
+                  <Search className="h-6 w-6" />
                 </div>
-
-                {onDemandProducts.length > 0 && (
-                  <div className="mt-8">
-                    <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-end sm:justify-between">
-                      <div>
-                        <h3 className="font-display text-lg font-extrabold text-neutral-900">
-                          Disponíveis sob encomenda para sua busca
-                        </h3>
-                        <p className="text-xs text-neutral-500">
-                          Escolha cor e capacidade e consulte valor e prazo no WhatsApp
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-                      {onDemandProducts.map((item) => (
-                        <OnDemandCard
-                          key={item.id}
-                          product={item}
-                          selectedUnit={urlFilters.unit}
-                          defaultCondition={
-                            urlFilters.category === "iphone_seminovo"
-                              ? "Seminovo"
-                              : "Lacrado"
-                          }
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
+                <h3 className="mt-4 font-display text-lg font-bold text-neutral-900 sm:text-xl">
+                  Não achou? A gente consegue pra você
+                </h3>
+                <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-neutral-500">
+                  Nem todo modelo aparece à pronta entrega no site. Chama no WhatsApp que verificamos na hora ou fazemos sob encomenda!
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearFilters();
+                      }}
+                      className="cursor-pointer rounded-full border border-neutral-200 bg-neutral-100 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-200"
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                  {directUnitPhone ? (
+                    <a
+                      href={waLink(directUnitPhone, searchFallbackMessage)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>Pedir no WhatsApp</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openWhatsAppModal(searchFallbackMessage)}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm cursor-pointer"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      <span>Pedir no WhatsApp</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             )
           ) : (
             <>
               <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-                {visibleProducts.map((p, i) => (
-                  <ProductCard
-                    key={p.id}
-                    product={p}
-                    installmentsMax={s.installmentsMax}
-                    fees={s.fees}
-                    priority={i < 4}
-                  />
-                ))}
+                {visibleItems.map((item, i) =>
+                  item.kind === "stock" ? (
+                    <ProductCard
+                      key={`stock-${item.product.id}`}
+                      product={item.product}
+                      installmentsMax={s.installmentsMax}
+                      fees={s.fees}
+                      priority={i < 4}
+                    />
+                  ) : (
+                    <OnDemandCard
+                      key={item.product.id}
+                      product={item.product}
+                      selectedUnit={urlFilters.unit}
+                      defaultCondition={
+                        urlFilters.category === "iphone_seminovo"
+                          ? "Seminovo"
+                          : "Lacrado"
+                      }
+                    />
+                  ),
+                )}
               </div>
               {remainingCount > 0 && (
                 <div className="mt-8 flex justify-center">
@@ -613,58 +625,6 @@ export default function Home() {
                       +{Math.min(remainingCount, VITRINE_BATCH_SIZE)} ({remainingCount} restantes)
                     </span>
                   </button>
-                </div>
-              )}
-
-              {onDemandProducts.length > 0 && urlFilters.priceKey === "todos" && (
-                <div className="mt-12 border-t border-neutral-200/80 pt-8">
-                  <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                      <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
-                        Sob encomenda
-                      </span>
-                      <h3 className="mt-2 font-display text-xl font-black tracking-tight text-neutral-900 sm:text-2xl">
-                        Também trabalhamos sob encomenda
-                      </h3>
-                      <p className="text-xs text-neutral-500 sm:text-sm">
-                        Não encontrou o modelo, cor ou capacidade à pronta entrega? Escolha abaixo e peça pelo WhatsApp.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-                    {(showAllOnDemand
-                      ? onDemandProducts
-                      : onDemandProducts.slice(0, 4)
-                    ).map((item) => (
-                      <OnDemandCard
-                        key={item.id}
-                        product={item}
-                        selectedUnit={urlFilters.unit}
-                        defaultCondition={
-                          urlFilters.category === "iphone_seminovo"
-                            ? "Seminovo"
-                            : "Lacrado"
-                        }
-                      />
-                    ))}
-                  </div>
-
-                  {onDemandProducts.length > 4 && (
-                    <div className="mt-6 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() => setShowAllOnDemand((prev) => !prev)}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-800 shadow-xs transition hover:bg-neutral-50"
-                      >
-                        <span>
-                          {showAllOnDemand
-                            ? "Mostrar menos modelos sob encomenda"
-                            : `Ver mais modelos sob encomenda (+${onDemandProducts.length - 4})`}
-                        </span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
             </>
