@@ -4,7 +4,6 @@ import { getQueryKey } from "@trpc/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ShieldCheck,
-  MessageCircle,
   ChevronLeft,
   ChevronDown,
   AlertCircle,
@@ -17,6 +16,7 @@ import {
   Scale,
   Check,
   Truck,
+  PackageX,
 } from "lucide-react";
 import {
   CATEGORY_PAGES,
@@ -51,8 +51,17 @@ import {
   pickNextVersionVariant,
   type ParsedProductRoute,
 } from "@/lib/productDetail";
+import {
+  buildInstallmentSimulationMessage,
+  buildNotFoundProductWhatsAppMessage,
+  buildOnDemandWhatsAppMessage,
+  extractProductNameFromSlug,
+  isTrpcNotFoundError,
+} from "@/lib/onDemand";
+import { openWhatsAppModal } from "@/lib/whatsappModal";
 import SEO from "@/components/SEO";
 import SpecSheet from "@/components/SpecSheet";
+import ProductCard from "@/components/ProductCard";
 import ProductGallery from "@/components/produto/ProductGallery";
 import MobileStickyCta from "@/components/produto/MobileStickyCta";
 import RelatedProducts from "@/components/produto/RelatedProducts";
@@ -119,6 +128,32 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
     if (demoFallback) return demoFallback as unknown as ProductWithVariants;
     return null;
   }, [query.data, demoFallback]);
+
+  const isNotFound =
+    !isDemo &&
+    ((query.isError && isTrpcNotFoundError(query.error)) ||
+      (!query.isLoading && !query.isError && !product));
+
+  const fallbackCatalogQuery = trpc.shop.products.useQuery(undefined, {
+    enabled: isNotFound && !cachedCatalog?.length,
+    staleTime: 1000 * 60,
+  });
+
+  const slugProductName = useMemo(
+    () => extractProductNameFromSlug(parsed.idStr),
+    [parsed.idStr],
+  );
+
+  const recoverySuggestions = useMemo(() => {
+    const source = cachedCatalog?.length
+      ? cachedCatalog
+      : ((fallbackCatalogQuery.data ?? []) as ProductWithVariants[]);
+    return source
+      .filter((item) =>
+        item.variants.some((v) => v.available && (v.quantity ?? 1) > 0),
+      )
+      .slice(0, 4);
+  }, [cachedCatalog, fallbackCatalogQuery.data]);
 
   const [userVersion, setUserVersion] = useState<string | null>(null);
   const [userStorage, setUserStorage] = useState<string | null>(null);
@@ -465,7 +500,7 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
     );
   }
 
-  if (query.isError && !isDemo) {
+  if (query.isError && !isDemo && !isNotFound) {
     return (
       <div className="min-h-screen bg-white text-neutral-900 pt-6 pb-16 px-4">
         <div className="mx-auto max-w-md text-center py-20">
@@ -500,24 +535,85 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
     );
   }
 
-  if (!product || !derived) {
+  if (isNotFound || !product || !derived) {
+    const notFoundMessage = buildNotFoundProductWhatsAppMessage({
+      productLabel: slugProductName,
+      url: typeof window !== "undefined" ? window.location.href : "",
+    });
     return (
-      <div className="min-h-screen bg-white text-neutral-900 pt-6 pb-16 px-4">
+      <div className="min-h-screen bg-white text-neutral-900 pt-6 pb-20 px-4">
         <SEO
-          title="Produto não encontrado (404)"
-          description="O produto procurado não está mais disponível ou foi removido do nosso catálogo."
+          title={
+            slugProductName
+              ? `${slugProductName} — Esgotado ou Vendido`
+              : "Aparelho esgotado ou vendido"
+          }
+          description="Este aparelho já foi vendido ou está temporariamente fora de estoque. Fale com a Lojinha do Celular no WhatsApp para encomendar ou ver modelos parecidos."
           noindex={true}
         />
-        <div className="mx-auto max-w-5xl text-center py-20">
-          <p className="font-display text-xl font-bold text-neutral-700">
-            Produto não encontrado
-          </p>
-          <Link
-            to="/#vitrine"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-black transition"
-          >
-            <ChevronLeft className="h-4 w-4" /> Loja
-          </Link>
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-4">
+            <Link
+              to="/#vitrine"
+              className="inline-flex items-center gap-1 text-sm font-medium text-neutral-500 hover:text-black transition"
+            >
+              <ChevronLeft className="h-4 w-4" /> Loja
+            </Link>
+          </div>
+
+          <div className="mx-auto max-w-xl rounded-3xl border border-neutral-200 bg-[#fbfbfd] p-6 sm:p-10 text-center shadow-xs">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+              <PackageX className="h-7 w-7" />
+            </div>
+            <span className="mt-4 inline-block rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-900">
+              Indisponível / Vendido
+            </span>
+            <h1 className="mt-3 font-display text-xl sm:text-2xl font-extrabold text-neutral-950">
+              {slugProductName
+                ? `${slugProductName} acabou de sair do estoque`
+                : "Este aparelho já foi vendido ou está sem estoque"}
+            </h1>
+            <p className="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+              Nosso estoque gira rápido em Jardim e Guia Lopes. Chama no WhatsApp para encomendar outro igual ou ver opções parecidas disponíveis hoje.
+            </p>
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => openWhatsAppModal(notFoundMessage)}
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-[#20ba59] active:scale-[0.98] cursor-pointer"
+              >
+                <WhatsAppIcon className="h-4 w-4 fill-white" />
+                <span>Encomendar ou ver parecido no WhatsApp</span>
+              </button>
+              <Link
+                to="/#vitrine"
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-6 py-3 text-xs sm:text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50"
+              >
+                <span>Ver aparelhos disponíveis agora</span>
+              </Link>
+            </div>
+          </div>
+
+          {recoverySuggestions.length > 0 && (
+            <section className="mt-12">
+              <h2 className="font-display text-lg sm:text-2xl font-extrabold text-neutral-950">
+                Outras opções disponíveis agora
+              </h2>
+              <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">
+                Pronta entrega com garantia e procedência verificada
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">
+                {recoverySuggestions.map((item) => (
+                  <ProductCard
+                    key={item.id}
+                    product={item}
+                    installmentsMax={s.installmentsMax}
+                    fees={s.fees}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     );
@@ -528,17 +624,36 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
   const showColors = derived.colors.filter(Boolean).length > 0;
   const inCompare = compare.has(product.id);
   const compareBlocked = compare.isFull && !inCompare;
-  const whatsappDirectHref = waLink(targetWhatsapp, buyMessage);
+  const unavailableMessage = buildOnDemandWhatsAppMessage({
+    model: cleanTitle || product.name,
+    condition: conditionLabel,
+    storage: storage && storage !== "Padrão" ? storage : undefined,
+    color: color || undefined,
+    unitLabel: unitLocationText,
+  });
+  const unavailableWhatsappHref = waLink(targetWhatsapp, unavailableMessage);
+  const whatsappDirectHref = isAvailable
+    ? waLink(targetWhatsapp, buyMessage)
+    : unavailableWhatsappHref;
+  const installmentSimulationHref =
+    price != null
+      ? waLink(
+          targetWhatsapp,
+          buildInstallmentSimulationMessage({
+            cleanTitle: cleanTitle || product.name,
+            conditionLabel,
+            displaySku,
+            formattedPrice,
+            unitLocationText,
+          }),
+        )
+      : "";
   const variantSummary = [color, storage && storage !== "Padrão" ? storage : ""]
     .filter(Boolean)
     .join(" · ");
 
   return (
-    <div
-      className={`bg-white min-h-screen text-[#1d1d1f] pt-4 px-4 ${
-        isAvailable ? "pb-28 md:pb-20" : "pb-20"
-      }`}
-    >
+    <div className="bg-white min-h-screen text-[#1d1d1f] pt-4 px-4 pb-28 md:pb-20">
       <SEO
         title={prodTitle}
         description={prodDesc}
@@ -661,6 +776,21 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
                       </span>
                     )}
                   </button>
+
+                  {installmentSimulationHref && (
+                    <p className="mt-1.5 text-xs text-neutral-600">
+                      Quer dar entrada e parcelar o restante?{" "}
+                      <a
+                        href={installmentSimulationHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={trackInterest}
+                        className="font-semibold text-[#0066cc] hover:underline underline-offset-4"
+                      >
+                        Simule no WhatsApp →
+                      </a>
+                    </p>
+                  )}
 
                   {showAllInstallments && (
                     <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-2xl border border-neutral-100 bg-neutral-50 p-3.5 text-xs animate-in fade-in-50">
@@ -805,17 +935,14 @@ function ProdutoContent({ parsed }: { parsed: ParsedProductRoute }) {
             <div ref={inlineCtaRef} className="mt-6 flex flex-col sm:flex-row gap-3">
               {!isAvailable ? (
                 <a
-                  href={waLink(
-                    targetWhatsapp,
-                    `Olá! Vi o ${cleanTitle} na Lojinha do Celular, mas está esgotado no momento. Gostaria de saber a previsão de chegada ou encomendar.`,
-                  )}
+                  href={unavailableWhatsappHref}
                   target="_blank"
                   rel="noreferrer"
                   onClick={trackInterest}
-                  className="w-full rounded-full bg-neutral-900 hover:bg-black text-white py-3.5 px-6 font-semibold text-sm flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.98]"
+                  className="w-full rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white py-3.5 px-6 font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.98]"
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Consultar previsão no WhatsApp</span>
+                  <WhatsAppIcon className="h-4 w-4 fill-white" />
+                  <span>Encomendar / Consultar previsão no WhatsApp</span>
                 </a>
               ) : (
                 <>

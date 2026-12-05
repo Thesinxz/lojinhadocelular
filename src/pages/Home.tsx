@@ -30,6 +30,8 @@ import {
 import HeroBlk from "@/components/HeroBlk";
 import ProductCard from "@/components/ProductCard";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
+import OnDemandCard from "@/components/OnDemandCard";
+import OrderRequestBanner from "@/components/OrderRequestBanner";
 import SEO from "@/components/SEO";
 import RegionalLinksSection from "@/components/seo/RegionalLinksSection";
 import { trpc, type ProductWithVariants } from "@/providers/trpc";
@@ -37,6 +39,11 @@ import SocialProofStrip from "@/components/SocialProofStrip";
 import { useShopSettings, sortProducts, type SortOption, waLink } from "@/lib/shop";
 import { DEMO_PRODUCTS } from "@/lib/catalogDemo";
 import { setPreferredStoreUnit } from "@/lib/storeUnit";
+import {
+  buildSearchFallbackWhatsAppMessage,
+  selectOnDemandCatalog,
+} from "@/lib/onDemand";
+import { openWhatsAppModal } from "@/lib/whatsappModal";
 import {
   VITRINE_BATCH_SIZE,
   PRICE_RANGES,
@@ -53,6 +60,8 @@ import {
   countSecondaryFilters,
   hasAnyActiveVitrineFilter,
   sliceVitrineBatch,
+  getVisibleCategoryPills,
+  getCategoryPillLabel,
 } from "@/lib/vitrineFilters";
 
 export default function Home() {
@@ -72,6 +81,7 @@ export default function Home() {
     () => countSecondaryFilters(urlFilters) > 0,
   );
   const [visibleCount, setVisibleCount] = useState(VITRINE_BATCH_SIZE);
+  const [showAllOnDemand, setShowAllOnDemand] = useState(false);
 
   const filterState: VitrineFilterState = useMemo(
     () => ({
@@ -176,8 +186,45 @@ export default function Home() {
   const remainingCount = Math.max(0, filteredProducts.length - visibleProducts.length);
 
   const storageOptions = useMemo(() => extractStorageOptions(allProducts), [allProducts]);
+  const visibleCategoryPills = useMemo(() => {
+    if (catalogStatusQuery.isLoading || productsQuery.isLoading) {
+      return HOME_CATEGORY_PILLS;
+    }
+    return getVisibleCategoryPills(allProducts, urlFilters.category);
+  }, [allProducts, urlFilters.category, catalogStatusQuery.isLoading, productsQuery.isLoading]);
+
+  const onDemandProducts = useMemo(
+    () =>
+      selectOnDemandCatalog(allProducts, {
+        search: filterState.search,
+        category: filterState.category,
+        storage: filterState.storage,
+        limit: filterState.search.trim() ? 4 : 8,
+      }),
+    [allProducts, filterState.search, filterState.category, filterState.storage],
+  );
+
   const secondaryFilterCount = countSecondaryFilters(filterState);
   const hasActiveFilters = hasAnyActiveVitrineFilter(filterState);
+
+  const unitLabel =
+    urlFilters.unit === "jardim"
+      ? "Jardim - MS"
+      : urlFilters.unit === "guia_lopes"
+        ? "Guia Lopes"
+        : "";
+  const searchFallbackMessage = buildSearchFallbackWhatsAppMessage({
+    search: searchInput,
+    categoryLabel: getCategoryPillLabel(urlFilters.category),
+    storage: urlFilters.storage,
+    unitLabel,
+  });
+  const directUnitPhone =
+    urlFilters.unit === "jardim"
+      ? s.whatsappJardim || s.whatsappGll || "5567992086012"
+      : urlFilters.unit === "guia_lopes"
+        ? s.whatsappGll || s.whatsappJardim || "5567998206533"
+        : null;
 
   const clearFilters = () => {
     setSearchInput("");
@@ -263,7 +310,7 @@ export default function Home() {
 
           {/* Pílulas de Categoria */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {HOME_CATEGORY_PILLS.map((pill) => {
+            {visibleCategoryPills.map((pill) => {
               const isActive = urlFilters.category === pill.value;
               return (
                 <button
@@ -465,44 +512,81 @@ export default function Home() {
                 </div>
               </div>
             ) : (
-              <div className="mt-8 rounded-3xl border border-neutral-200/80 bg-white p-8 text-center sm:p-12 shadow-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
-                  <Search className="h-6 w-6" />
-                </div>
-                <h3 className="mt-4 font-display text-lg font-bold text-neutral-900 sm:text-xl">
-                  Nenhum produto encontrado
-                </h3>
-                <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-neutral-500">
-                  Não encontramos aparelhos com esses critérios. Fale conosco no WhatsApp para consultar novas entradas ou encomendar o seu!
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearFilters();
-                      }}
-                      className="cursor-pointer rounded-full border border-neutral-200 bg-neutral-100 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-200"
-                    >
-                      Limpar filtros
-                    </button>
-                  )}
-                  <a
-                    href={waLink(
-                      whatsapp,
-                      searchInput
-                        ? `Olá! Estou procurando por "${searchInput}" na Lojinha do Celular. Vocês têm em estoque ou previsão?`
-                        : "Olá! Gostaria de consultar a disponibilidade de aparelhos na Lojinha do Celular.",
+              <>
+                <div className="mt-8 rounded-3xl border border-neutral-200/80 bg-white p-8 text-center sm:p-12 shadow-sm">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-500">
+                    <Search className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-4 font-display text-lg font-bold text-neutral-900 sm:text-xl">
+                    Não achou? A gente consegue pra você
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-neutral-500">
+                    Nem todo modelo aparece à pronta entrega no site. Chama no WhatsApp que verificamos na hora ou fazemos sob encomenda!
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearFilters();
+                        }}
+                        className="cursor-pointer rounded-full border border-neutral-200 bg-neutral-100 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-200"
+                      >
+                        Limpar filtros
+                      </button>
                     )}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    <span>Consultar no WhatsApp</span>
-                  </a>
+                    {directUnitPhone ? (
+                      <a
+                        href={waLink(directUnitPhone, searchFallbackMessage)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>Pedir no WhatsApp</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openWhatsAppModal(searchFallbackMessage)}
+                        className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#20ba59] shadow-sm cursor-pointer"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>Pedir no WhatsApp</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+
+                {onDemandProducts.length > 0 && (
+                  <div className="mt-8">
+                    <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <h3 className="font-display text-lg font-extrabold text-neutral-900">
+                          Disponíveis sob encomenda para sua busca
+                        </h3>
+                        <p className="text-xs text-neutral-500">
+                          Escolha cor e capacidade e consulte valor e prazo no WhatsApp
+                        </p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+                      {onDemandProducts.map((item) => (
+                        <OnDemandCard
+                          key={item.id}
+                          product={item}
+                          selectedUnit={urlFilters.unit}
+                          defaultCondition={
+                            urlFilters.category === "iphone_seminovo"
+                              ? "Seminovo"
+                              : "Lacrado"
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )
           ) : (
             <>
@@ -531,7 +615,69 @@ export default function Home() {
                   </button>
                 </div>
               )}
+
+              {onDemandProducts.length > 0 && urlFilters.priceKey === "todos" && (
+                <div className="mt-12 border-t border-neutral-200/80 pt-8">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                      <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                        Sob encomenda
+                      </span>
+                      <h3 className="mt-2 font-display text-xl font-black tracking-tight text-neutral-900 sm:text-2xl">
+                        Também trabalhamos sob encomenda
+                      </h3>
+                      <p className="text-xs text-neutral-500 sm:text-sm">
+                        Não encontrou o modelo, cor ou capacidade à pronta entrega? Escolha abaixo e peça pelo WhatsApp.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+                    {(showAllOnDemand
+                      ? onDemandProducts
+                      : onDemandProducts.slice(0, 4)
+                    ).map((item) => (
+                      <OnDemandCard
+                        key={item.id}
+                        product={item}
+                        selectedUnit={urlFilters.unit}
+                        defaultCondition={
+                          urlFilters.category === "iphone_seminovo"
+                            ? "Seminovo"
+                            : "Lacrado"
+                        }
+                      />
+                    ))}
+                  </div>
+
+                  {onDemandProducts.length > 4 && (
+                    <div className="mt-6 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllOnDemand((prev) => !prev)}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-neutral-800 shadow-xs transition hover:bg-neutral-50"
+                      >
+                        <span>
+                          {showAllOnDemand
+                            ? "Mostrar menos modelos sob encomenda"
+                            : `Ver mais modelos sob encomenda (+${onDemandProducts.length - 4})`}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
+          )}
+
+          {!(isErpEnabled && catalogStatus === "config_error") && (
+            <div className="mt-8">
+              <OrderRequestBanner
+                initialQuery={searchInput}
+                selectedUnit={urlFilters.unit}
+                categoryLabel={getCategoryPillLabel(urlFilters.category)}
+              />
+            </div>
           )}
         </div>
       </section>

@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
-import { formatBRL, installmentFromFees, type FeeTable } from "@contracts/types";
+import { type FeeTable } from "@contracts/types";
 import {
-  formatCommercialProductName,
+  formatCartWhatsAppMessage,
   formatCommercialSku,
-  formatUnitName,
   type CartItem,
+  type CartPaymentMethod,
 } from "./commercialFormatting";
 
 export type { CartItem };
@@ -25,6 +25,8 @@ interface CartContextType {
     installmentsMax?: number;
     unitName?: string;
     storeName?: string;
+    paymentMethod?: CartPaymentMethod;
+    selectedInstallments?: number;
   }) => string;
 }
 
@@ -120,49 +122,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       installmentsMax?: number;
       unitName?: string;
       storeName?: string;
-    }) => {
-      const storeName = options?.storeName || "Lojinha do Celular";
-      const unitName = options?.unitName || "Jardim - MS";
-      const maxInstallments = options?.installmentsMax || 12;
-      const fees = options?.fees || {};
-
-      const fee12 = fees[String(maxInstallments)] ?? 0;
-      const installment12 =
-        totalPix > 0
-          ? installmentFromFees(totalPix, maxInstallments, fee12)
-          : 0;
-
-      const lines: string[] = [];
-      lines.push(`*Olá, ${storeName}!* 📱`);
-      lines.push(`Quero fechar este pedido pelo site:\n`);
-
-      items.forEach((item, index) => {
-        const num = index + 1;
-        const formattedTitle = formatCommercialProductName(
-          item.name,
-          item.color,
-          item.storage,
-        );
-        const formattedSku = formatCommercialSku(item.sku);
-        const condPart = item.condition ? ` (${item.condition})` : "";
-        const skuPart = formattedSku ? ` — cód. ${formattedSku}` : "";
-        const qtyPart = item.quantity > 1 ? ` [x${item.quantity}]` : "";
-
-        lines.push(`${num}. *${formattedTitle}*${condPart}${skuPart}${qtyPart}`);
-        lines.push(`Pix: ${formatBRL(item.price * item.quantity)}`);
-        lines.push(``);
-      });
-
-      lines.push(`*Total no Pix: ${formatBRL(totalPix)}*`);
-      if (installment12 > 0) {
-        lines.push(`ou até ${maxInstallments}x de ${formatBRL(installment12)} no cartão`);
-      }
-      lines.push(``);
-      lines.push(`📍 Unidade: ${formatUnitName(unitName)}`);
-      lines.push(`Pode confirmar disponibilidade e a entrega? 📦`);
-
-      return lines.join("\n");
-    },
+      paymentMethod?: CartPaymentMethod;
+      selectedInstallments?: number;
+    }) =>
+      formatCartWhatsAppMessage({
+        items,
+        totalPix,
+        fees: options?.fees,
+        installmentsMax: options?.installmentsMax,
+        unitName: options?.unitName,
+        storeName: options?.storeName,
+        paymentMethod: options?.paymentMethod,
+        selectedInstallments: options?.selectedInstallments,
+      }),
     [items, totalPix],
   );
 

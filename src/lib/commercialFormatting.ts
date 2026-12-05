@@ -1,4 +1,12 @@
+import {
+  formatBRL,
+  installmentFromFees,
+  totalWithFee,
+  type FeeTable,
+} from "@contracts/types";
 import { detectIphoneModel } from "./iphoneCatalog";
+
+export type CartPaymentMethod = "pix" | "card";
 
 export interface CartItem {
   id: string; // chave única: `${productId}-${variantId || color}-${storage}`
@@ -139,4 +147,89 @@ export function formatCommercialSku(sku?: string | null): string {
 export function formatUnitName(unitName?: string | null): string {
   if (!unitName) return "Jardim - MS";
   return unitName.replace(/^Unidade\s+/i, "").trim();
+}
+
+export function formatCartWhatsAppMessage(params: {
+  items: readonly CartItem[];
+  totalPix: number;
+  fees?: FeeTable;
+  installmentsMax?: number;
+  unitName?: string;
+  storeName?: string;
+  paymentMethod?: CartPaymentMethod;
+  selectedInstallments?: number;
+}): string {
+  const storeName = params.storeName || "Lojinha do Celular";
+  const unitName = params.unitName || "Jardim - MS";
+  const maxInstallments = params.installmentsMax || 12;
+  const fees = params.fees || {};
+  const cardInstallments = Math.max(
+    1,
+    Math.min(params.selectedInstallments ?? 12, maxInstallments),
+  );
+  const cardFee = fees[String(cardInstallments)] ?? 0;
+  const installmentVal =
+    params.totalPix > 0
+      ? installmentFromFees(params.totalPix, cardInstallments, cardFee)
+      : 0;
+  const totalCard =
+    params.totalPix > 0 ? totalWithFee(params.totalPix, cardFee) : 0;
+
+  const lines: string[] = [];
+  lines.push(`*Olá, ${storeName}!* 📱`);
+  lines.push(`Quero fechar este pedido pelo site:\n`);
+
+  params.items.forEach((item, index) => {
+    const num = index + 1;
+    const formattedTitle = formatCommercialProductName(
+      item.name,
+      item.color,
+      item.storage,
+    );
+    const formattedSku = formatCommercialSku(item.sku);
+    const condPart = item.condition ? ` (${item.condition})` : "";
+    const skuPart = formattedSku ? ` — cód. ${formattedSku}` : "";
+    const qtyPart = item.quantity > 1 ? ` [x${item.quantity}]` : "";
+    const itemPix = item.price * item.quantity;
+
+    lines.push(`${num}. *${formattedTitle}*${condPart}${skuPart}${qtyPart}`);
+    if (params.paymentMethod === "card") {
+      const itemInst = installmentFromFees(itemPix, cardInstallments, cardFee);
+      lines.push(
+        `Cartão: ${cardInstallments}x de ${formatBRL(itemInst)} (no Pix: ${formatBRL(itemPix)})`,
+      );
+    } else {
+      lines.push(`Pix: ${formatBRL(itemPix)}`);
+    }
+    lines.push(``);
+  });
+
+  if (params.paymentMethod === "card") {
+    lines.push(`*Forma escolhida: Cartão de crédito*`);
+    lines.push(
+      `*Parcelamento: ${cardInstallments}x de ${formatBRL(installmentVal)}* (total ${formatBRL(totalCard)})`,
+    );
+    lines.push(`(No Pix à vista sai ${formatBRL(params.totalPix)})`);
+  } else if (params.paymentMethod === "pix") {
+    lines.push(`*Forma escolhida: Pix à vista*`);
+    lines.push(`*Total no Pix: ${formatBRL(params.totalPix)}*`);
+    if (installmentVal > 0) {
+      lines.push(
+        `ou até ${cardInstallments}x de ${formatBRL(installmentVal)} no cartão`,
+      );
+    }
+  } else {
+    lines.push(`*Total no Pix: ${formatBRL(params.totalPix)}*`);
+    if (installmentVal > 0) {
+      lines.push(
+        `ou até ${cardInstallments}x de ${formatBRL(installmentVal)} no cartão`,
+      );
+    }
+  }
+
+  lines.push(``);
+  lines.push(`📍 Unidade: ${formatUnitName(unitName)}`);
+  lines.push(`Pode confirmar disponibilidade e a entrega? 📦`);
+
+  return lines.join("\n");
 }

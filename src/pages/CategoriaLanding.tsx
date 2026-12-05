@@ -19,11 +19,13 @@ import {
   type SeoProductSample,
 } from "@contracts/seo";
 import { trpc, type ProductWithVariants } from "@/providers/trpc";
-import { useShopSettings, waLink, minPrice, sortProducts } from "@/lib/shop";
+import { useShopSettings, minPrice, sortProducts } from "@/lib/shop";
 import { createProductShareSlug } from "@/lib/productUrls";
+import { openWhatsAppModal } from "@/lib/whatsappModal";
 import SEO from "@/components/SEO";
 import ProductCard from "@/components/ProductCard";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
+import OrderRequestBanner from "@/components/OrderRequestBanner";
 import SeoBreadcrumbs from "@/components/seo/SeoBreadcrumbs";
 import RegionalLinksSection from "@/components/seo/RegionalLinksSection";
 import NotFound from "./NotFound";
@@ -36,7 +38,6 @@ export default function CategoriaLanding({ path }: CategoriaLandingProps) {
   const location = useLocation();
   const category = getCategoryPageByPath(path ?? location.pathname);
   const s = useShopSettings();
-  const whatsapp = s.whatsappJardim || s.whatsappGll || "5567992086012";
 
   const productsQuery = trpc.shop.products.useQuery(undefined, {
     staleTime: 1000 * 30,
@@ -199,20 +200,24 @@ export default function CategoriaLanding({ path }: CategoriaLandingProps) {
             <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-neutral-500">
               Recebemos novas remessas toda semana em Jardim e Guia Lopes - MS. Chame nossa equipe no WhatsApp para consultar disponibilidade imediata ou reservar o seu.
             </p>
-            <a
-              href={waLink(
-                whatsapp,
-                `Olá! Estou procurando opções de ${category.label} na Lojinha do Celular. O que vocês têm disponível hoje?`,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-[#20ba59]"
+            <button
+              type="button"
+              onClick={() =>
+                openWhatsAppModal(
+                  `Olá! Estou procurando opções de ${category.label} na Lojinha do Celular. O que vocês têm disponível hoje ou conseguem sob encomenda?`,
+                )
+              }
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-xs sm:text-sm font-semibold text-white shadow-sm transition hover:bg-[#20ba59] cursor-pointer"
             >
               <MessageCircle className="h-4 w-4" />
-              <span>Consultar no WhatsApp</span>
-            </a>
+              <span>Consultar / Encomendar no WhatsApp</span>
+            </button>
           </div>
         )}
+
+        <div className="mt-10">
+          <OrderRequestBanner categoryLabel={category.label} />
+        </div>
 
         {/* LINKS ÚTEIS INTERNOS */}
         <div className="mt-12 grid gap-4 sm:grid-cols-3">

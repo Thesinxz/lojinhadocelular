@@ -367,3 +367,28 @@ export function sliceVitrineBatch<T>(
   if (visibleCount <= 0) return [];
   return items.slice(0, visibleCount);
 }
+
+/** Oculta categorias sem produtos após carregamento, preservando "Todos" e a categoria ativa. */
+export function getVisibleCategoryPills(
+  products: readonly Pick<VitrineProductLike, "category">[],
+  activeCategory?: HomeCategory,
+): ReadonlyArray<{ label: string; value: HomeCategory | undefined }> {
+  if (products.length === 0) return HOME_CATEGORY_PILLS;
+
+  const presentCategories = new Set(products.map((p) => p.category));
+  const hasAnyIphone =
+    presentCategories.has("iphone_lacrado") ||
+    presentCategories.has("iphone_seminovo");
+
+  return HOME_CATEGORY_PILLS.filter((pill) => {
+    if (pill.value === undefined) return true;
+    if (pill.value === activeCategory) return true;
+    if (pill.value === "iphones") return hasAnyIphone;
+    return presentCategories.has(pill.value);
+  });
+}
+
+export function getCategoryPillLabel(category?: HomeCategory): string {
+  if (!category) return "";
+  return HOME_CATEGORY_PILLS.find((pill) => pill.value === category)?.label ?? "";
+}

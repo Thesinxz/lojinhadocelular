@@ -52,7 +52,7 @@ export default function MobileStickyCta({
     return () => observer.disconnect();
   }, [targetRef, isAvailable]);
 
-  const isVisible = scrolledPastInlineCta && isAvailable && !isCartOpen;
+  const isVisible = scrolledPastInlineCta && !isCartOpen;
 
   useEffect(() => {
     setProductStickyCtaVisible(isVisible);
@@ -66,7 +66,11 @@ export default function MobileStickyCta({
   return (
     <div
       role="region"
-      aria-label={`Compra rápida para ${cleanTitle}`}
+      aria-label={
+        isAvailable
+          ? `Compra rápida para ${cleanTitle}`
+          : `Encomendar ${cleanTitle}`
+      }
       className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200/90 bg-white/95 px-3.5 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:hidden animate-in slide-in-from-bottom-2 duration-200"
     >
       <div className="mx-auto flex max-w-lg items-center justify-between gap-2.5">
@@ -74,28 +78,36 @@ export default function MobileStickyCta({
           <p className="truncate text-[11px] font-semibold text-neutral-500">
             {variantSummary || cleanTitle}
           </p>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-display text-base font-black text-neutral-950 tracking-tight">
-              {formattedPrice}
-            </span>
-            {installmentSummary && (
-              <span className="truncate text-[10px] font-medium text-neutral-500">
-                {installmentSummary}
+          {isAvailable ? (
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display text-base font-black text-neutral-950 tracking-tight">
+                {formattedPrice}
               </span>
-            )}
-          </div>
+              {installmentSummary && (
+                <span className="truncate text-[10px] font-medium text-neutral-500">
+                  {installmentSummary}
+                </span>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs font-bold text-amber-700">
+              Esgotado · Sob encomenda
+            </p>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onAddToCart}
-            aria-label="Adicionar à sacola"
-            className="inline-flex items-center gap-1 rounded-full bg-[#0071e3] px-3 py-2.5 text-xs font-semibold text-white shadow-xs transition active:scale-[0.97] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Sacola</span>
-          </button>
+          {isAvailable && (
+            <button
+              type="button"
+              onClick={onAddToCart}
+              aria-label="Adicionar à sacola"
+              className="inline-flex items-center gap-1 rounded-full bg-[#0071e3] px-3 py-2.5 text-xs font-semibold text-white shadow-xs transition active:scale-[0.97] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Sacola</span>
+            </button>
+          )}
           <a
             href={whatsappHref}
             target="_blank"
@@ -104,7 +116,7 @@ export default function MobileStickyCta({
             className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition active:scale-[0.97]"
           >
             <WhatsAppIcon className="h-3.5 w-3.5 fill-white" />
-            <span>Pedir</span>
+            <span>{isAvailable ? "Pedir" : "Encomendar"}</span>
           </a>
         </div>
       </div>

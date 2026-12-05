@@ -30,6 +30,8 @@ import { formatCommercialSku } from "@/lib/commercialFormatting";
 import { createProductShareSlug } from "@/lib/productUrls";
 import { prefetchProductRoute } from "@/lib/routePrefetch";
 import { selectProductCardBadges } from "@/lib/vitrineFilters";
+import { buildOnDemandWhatsAppMessage } from "@/lib/onDemand";
+import { openWhatsAppModal } from "@/lib/whatsappModal";
 import {
   getPreferredStoreUnitSnapshot,
   resolveCartUnitFromAvailability,
@@ -99,7 +101,15 @@ export default function ProductCard({
   const compare = useCompare();
   const inCompare = compare.has(product.id);
   const shop = useShopSettings();
-  const whatsapp = shop.whatsappJardim || shop.whatsappGll || "5567992086012";
+  const unitWhatsapp =
+    product.unitAvailability === "guia_lopes"
+      ? shop.whatsappGll || shop.whatsappJardim || "5567998206533"
+      : product.unitAvailability === "jardim"
+        ? shop.whatsappJardim || shop.whatsappGll || "5567992086012"
+        : null;
+  const unavailableMessage = buildOnDemandWhatsAppMessage({
+    model: product.name,
+  });
   const seasonal = useSeasonalTheme();
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -313,19 +323,31 @@ export default function ProductCard({
           {/* CTA Principal + Botão Compacto de Comparar */}
           <div className="mt-3 flex items-center gap-1.5">
             {price == null ? (
-              <a
-                href={waLink(
-                  whatsapp,
-                  `Olá! Vi o ${product.name} na Lojinha do Celular, mas está indisponível. Tem previsão de chegada?`
-                )}
-                target="_blank"
-                rel="noreferrer"
-                onClick={e => e.stopPropagation()}
-                className="flex-1 min-h-[40px] rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white py-2 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
-              >
-                <MessageCircle className="h-4 w-4 shrink-0" />
-                <span className="truncate">Consultar</span>
-              </a>
+              unitWhatsapp ? (
+                <a
+                  href={waLink(unitWhatsapp, unavailableMessage)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={e => e.stopPropagation()}
+                  className="flex-1 min-h-[40px] rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white py-2 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Encomendar</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openWhatsAppModal(unavailableMessage);
+                  }}
+                  className="flex-1 min-h-[40px] rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white py-2 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Encomendar</span>
+                </button>
+              )
             ) : (
               <button
                 type="button"

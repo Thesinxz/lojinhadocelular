@@ -5,6 +5,8 @@ import { trpc, type ProductWithVariants } from "@/providers/trpc";
 import ProductCard from "@/components/ProductCard";
 import { useShopSettings, sortProducts, type SortOption, waLink } from "@/lib/shop";
 import { CATEGORIES, BRANDS } from "@contracts/types";
+import { buildSearchFallbackWhatsAppMessage } from "@/lib/onDemand";
+import { openWhatsAppModal } from "@/lib/whatsappModal";
 
 import SEO from "@/components/SEO";
 
@@ -249,13 +251,71 @@ export default function Catalogo() {
             </div>
           </div>
         ) : (
-          <div className="mt-16 rounded-2xl border-2 border-dashed border-neutral-300 p-12 text-center">
-            <p className="font-display text-lg font-bold text-neutral-500">
-              Nenhum produto encontrado
+          <div className="mt-16 rounded-2xl border-2 border-dashed border-neutral-300 p-8 sm:p-12 text-center">
+            <p className="font-display text-lg font-bold text-neutral-700">
+              Não achou? A gente consegue pra você
             </p>
-            <p className="mt-1 text-sm text-neutral-400">
-              Tente outra busca ou fale com a gente no WhatsApp — pode ter chegado estoque novo!
+            <p className="mt-1 text-sm text-neutral-500">
+              Tente outra busca ou fale com a gente no WhatsApp — verificamos na hora ou encomendamos pra você!
             </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              {(search || categoria || brand || selectedUnit !== "todas") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setBrand("");
+                    setSelectedUnit("todas");
+                    setSearchParams({});
+                  }}
+                  className="rounded-full border border-neutral-200 bg-neutral-100 px-5 py-2.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-200 cursor-pointer"
+                >
+                  Limpar filtros
+                </button>
+              )}
+              {(() => {
+                const categoryLabel = categoria
+                  ? CATEGORIES.find((c) => c.value === categoria)?.label
+                  : undefined;
+                const unitLabel =
+                  selectedUnit === "jardim"
+                    ? "Jardim - MS"
+                    : selectedUnit === "guia_lopes"
+                      ? "Guia Lopes"
+                      : undefined;
+                const msg = buildSearchFallbackWhatsAppMessage({
+                  search,
+                  categoryLabel,
+                  unitLabel,
+                });
+                const phone =
+                  selectedUnit === "jardim"
+                    ? s.whatsappJardim || s.whatsappGll || "5567992086012"
+                    : selectedUnit === "guia_lopes"
+                      ? s.whatsappGll || s.whatsappJardim || "5567998206533"
+                      : null;
+                return phone ? (
+                  <a
+                    href={waLink(phone, msg)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#20ba59]"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Pedir no WhatsApp</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openWhatsAppModal(msg)}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#20ba59] cursor-pointer"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Pedir no WhatsApp</span>
+                  </button>
+                );
+              })()}
+            </div>
           </div>
         )
       ) : (

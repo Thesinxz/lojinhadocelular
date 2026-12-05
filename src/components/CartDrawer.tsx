@@ -1,13 +1,15 @@
-import { useEffect, useMemo } from "react";
-import { X, Plus, Minus, Trash2, ShoppingBag, ShieldCheck, Gift, ArrowRight } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { X, Plus, Minus, Trash2, ShoppingBag, ShieldCheck, Gift, ArrowRight, MessageCircle } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { usePreferredStoreUnit } from "@/lib/storeUnit";
 import { useShopSettings, waLink, optimizeImageUrl } from "@/lib/shop";
-import { formatBRL, installmentFromFees } from "@contracts/types";
+import { formatBRL, installmentFromFees, totalWithFee } from "@contracts/types";
+import { openWhatsAppModal } from "@/lib/whatsappModal";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 import {
   formatCommercialProductName,
   formatCommercialSku,
+  type CartPaymentMethod,
 } from "@/lib/commercialFormatting";
 
 export default function CartDrawer() {
@@ -24,6 +26,7 @@ export default function CartDrawer() {
 
   const s = useShopSettings();
   const [selectedUnit, setSelectedUnit] = usePreferredStoreUnit();
+  const [paymentMethod, setPaymentMethod] = useState<CartPaymentMethod>("pix");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,9 +48,14 @@ export default function CartDrawer() {
       : "Guia Lopes da Laguna";
 
   const installmentsMax = s.installmentsMax || 12;
-  const fee12 = s.fees[String(installmentsMax)] ?? 0;
-  const installment12 =
-    totalPix > 0 ? installmentFromFees(totalPix, installmentsMax, fee12) : 0;
+  const headlineInstallments = Math.max(1, Math.min(12, installmentsMax));
+  const feeHeadline = s.fees[String(headlineInstallments)] ?? 0;
+  const installmentHeadline =
+    totalPix > 0
+      ? installmentFromFees(totalPix, headlineInstallments, feeHeadline)
+      : 0;
+  const totalCardHeadline =
+    totalPix > 0 ? totalWithFee(totalPix, feeHeadline) : 0;
 
   const orderMessage = useMemo(() => {
     return buildWhatsAppMessage({
@@ -55,8 +63,10 @@ export default function CartDrawer() {
       installmentsMax,
       unitName,
       storeName: "Lojinha do Celular",
+      paymentMethod,
+      selectedInstallments: headlineInstallments,
     });
-  }, [buildWhatsAppMessage, s.fees, installmentsMax, unitName]);
+  }, [buildWhatsAppMessage, s.fees, installmentsMax, unitName, paymentMethod, headlineInstallments]);
 
   if (!isOpen) return null;
 
@@ -122,6 +132,19 @@ export default function CartDrawer() {
               <span>Ver aparelhos disponíveis</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                closeCart();
+                openWhatsAppModal(
+                  "Olá! Não achei no site o modelo que procuro. Vocês conseguem sob encomenda?",
+                );
+              }}
+              className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#25D366]/40 bg-emerald-50/60 px-5 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/70 cursor-pointer"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
+              <span>Não achou o aparelho? Encomendar no WhatsApp</span>
+            </button>
           </div>
         ) : (
           <>
@@ -188,12 +211,31 @@ export default function CartDrawer() {
                       {/* Preço e Controle de Quantidade */}
                       <div className="mt-2.5 flex items-center justify-between pt-1 border-t border-neutral-100">
                         <div>
-                          <span className="text-[11px] text-neutral-400 font-medium mr-1">
-                            Pix:
-                          </span>
-                          <span className="font-display text-sm font-extrabold text-neutral-950">
-                            {formatBRL(itemTotal)}
-                          </span>
+                          {paymentMethod === "card" ? (
+                            <>
+                              <span className="text-[11px] text-neutral-400 font-medium mr-1">
+                                {headlineInstallments}x
+                              </span>
+                              <span className="font-display text-sm font-extrabold text-neutral-950">
+                                {formatBRL(
+                                  installmentFromFees(
+                                    itemTotal,
+                                    headlineInstallments,
+                                    feeHeadline,
+                                  ),
+                                )}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-[11px] text-neutral-400 font-medium mr-1">
+                                Pix:
+                              </span>
+                              <span className="font-display text-sm font-extrabold text-neutral-950">
+                                {formatBRL(itemTotal)}
+                              </span>
+                            </>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-1 py-0.5 shadow-2xs">
@@ -272,27 +314,92 @@ export default function CartDrawer() {
                 </div>
               </div>
 
+              {/* Toggle Pix à vista vs Cartão */}
+              <div
+                role="group"
+                aria-label="Forma de pagamento"
+                className="grid grid-cols-2 rounded-2xl bg-neutral-100 p-1 gap-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={paymentMethod === "pix"}
+                  onClick={() => setPaymentMethod("pix")}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                    paymentMethod === "pix"
+                      ? "bg-white text-neutral-950 shadow-xs"
+                      : "text-neutral-500 hover:text-neutral-800"
+                  }`}
+                >
+                  <span>Pix à vista</span>
+                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                    12% OFF
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={paymentMethod === "card"}
+                  onClick={() => setPaymentMethod("card")}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
+                    paymentMethod === "card"
+                      ? "bg-white text-neutral-950 shadow-xs"
+                      : "text-neutral-500 hover:text-neutral-800"
+                  }`}
+                >
+                  <span>Cartão</span>
+                  <span className="text-[10px] font-semibold text-neutral-500">
+                    até {headlineInstallments}x
+                  </span>
+                </button>
+              </div>
+
               {/* Resumo de Valores no Pix e Cartão */}
               <div className="rounded-2xl bg-neutral-50 border border-neutral-100 p-3.5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-neutral-700">Total no Pix</span>
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      12% OFF
-                    </span>
-                  </div>
-                  <span className="font-display text-lg font-black text-neutral-950">
-                    {formatBRL(totalPix)}
-                  </span>
-                </div>
+                {paymentMethod === "pix" ? (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-neutral-700">Total no Pix</span>
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          12% OFF
+                        </span>
+                      </div>
+                      <span className="font-display text-lg font-black text-neutral-950">
+                        {formatBRL(totalPix)}
+                      </span>
+                    </div>
 
-                {installment12 > 0 && (
-                  <div className="flex items-center justify-between pt-1.5 border-t border-neutral-200/60 text-xs">
-                    <span className="text-neutral-500">Ou no cartão de crédito</span>
-                    <span className="font-semibold text-neutral-800">
-                      até {installmentsMax}x de {formatBRL(installment12)}
-                    </span>
-                  </div>
+                    {installmentHeadline > 0 && (
+                      <div className="flex items-center justify-between pt-1.5 border-t border-neutral-200/60 text-xs">
+                        <span className="text-neutral-500">Ou no cartão de crédito</span>
+                        <span className="font-semibold text-neutral-800">
+                          {headlineInstallments}x de {formatBRL(installmentHeadline)}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="block text-xs font-bold text-neutral-700">
+                          No cartão em {headlineInstallments}x
+                        </span>
+                        <span className="block text-[11px] text-neutral-500">
+                          Total no cartão: {formatBRL(totalCardHeadline)}
+                        </span>
+                      </div>
+                      <span className="font-display text-lg font-black text-neutral-950">
+                        {headlineInstallments}x de {formatBRL(installmentHeadline)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1.5 border-t border-neutral-200/60 text-xs">
+                      <span className="text-emerald-700 font-medium">No Pix à vista sai</span>
+                      <span className="font-bold text-emerald-700">
+                        {formatBRL(totalPix)} (12% OFF)
+                      </span>
+                    </div>
+                  </>
                 )}
               </div>
 

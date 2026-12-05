@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { formatBRL, installmentFromFees } from "../contracts/types";
 import {
+  formatCartWhatsAppMessage,
   formatCommercialProductName,
   formatCommercialSku,
   formatUnitName,
@@ -103,5 +104,49 @@ describe("Sacola de Compras e Formatação de Mensagem de Checkout WhatsApp", ()
     expect(msg).not.toContain("SILVER 256GB - SILVER 256GB");
     expect(msg).not.toContain("ERP-50E70D25");
     expect(msg).not.toContain("Unidade: Unidade");
+  });
+
+  it("deve formatar mensagem da sacola alternando entre Pix à vista e Cartão", () => {
+    const items: CartItem[] = [
+      {
+        id: "1",
+        productId: 10,
+        name: "iPhone 15",
+        color: "Preto",
+        storage: "128GB",
+        condition: "Lacrado",
+        sku: "B2700",
+        price: 459000,
+        imageUrl: "/images/iphones/iphone-15-black.webp",
+        quantity: 1,
+      },
+    ];
+    const fees = { "12": 14.19 };
+
+    const pixMsg = formatCartWhatsAppMessage({
+      items,
+      totalPix: 459000,
+      fees,
+      installmentsMax: 21,
+      unitName: "Jardim - MS",
+      paymentMethod: "pix",
+      selectedInstallments: 12,
+    });
+    expect(pixMsg).toContain("*Forma escolhida: Pix à vista*");
+    expect(pixMsg).toContain("*Total no Pix: R$\u00a04.590,00*");
+
+    const cardMsg = formatCartWhatsAppMessage({
+      items,
+      totalPix: 459000,
+      fees,
+      installmentsMax: 21,
+      unitName: "Guia Lopes da Laguna",
+      paymentMethod: "card",
+      selectedInstallments: 12,
+    });
+    expect(cardMsg).toContain("*Forma escolhida: Cartão de crédito*");
+    expect(cardMsg).toContain("*Parcelamento: 12x de");
+    expect(cardMsg).toContain("No Pix à vista sai R$\u00a04.590,00");
+    expect(cardMsg).toContain("📍 Unidade: Guia Lopes da Laguna");
   });
 });

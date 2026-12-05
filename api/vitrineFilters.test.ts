@@ -11,6 +11,8 @@ import {
   parseVitrineSearchParams,
   selectProductCardBadges,
   sliceVitrineBatch,
+  getVisibleCategoryPills,
+  getCategoryPillLabel,
 } from "../src/lib/vitrineFilters";
 import {
   getPreferredStoreUnitSnapshot,
@@ -239,5 +241,26 @@ describe("vitrineFilters", () => {
     expect(resolveCartUnitFromAvailability("ambas", "gll")).toBe("gll");
     setPreferredStoreUnit("gll");
     expect(getPreferredStoreUnitSnapshot()).toBe("gll");
+  });
+
+  it("oculta categorias sem produtos preservando Todos e categoria ativa na URL", () => {
+    const onlyIphones = SAMPLE_PRODUCTS.filter(
+      (p) => p.category === "iphone_lacrado" || p.category === "iphone_seminovo",
+    );
+
+    const pills = getVisibleCategoryPills(onlyIphones);
+    expect(pills.map((p) => p.label)).toEqual([
+      "Todos",
+      "iPhones",
+      "Lacrados",
+      "Seminovos",
+    ]);
+
+    const pillsWithActiveAndroid = getVisibleCategoryPills(onlyIphones, "android");
+    expect(pillsWithActiveAndroid.map((p) => p.value)).toContain("android");
+
+    expect(getVisibleCategoryPills([]).length).toBe(6);
+    expect(getCategoryPillLabel("iphone_lacrado")).toBe("Lacrados");
+    expect(getCategoryPillLabel(undefined)).toBe("");
   });
 });
