@@ -94,24 +94,33 @@ function EvolutionBadge() {
     );
   }
   return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-          data.connected ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
-        }`}
-        title={data.error}
-      >
-        {data.connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-        {data.connected ? "WhatsApp conectado" : `Desconectado (${data.state})`}
-      </span>
-      <button
-        type="button"
-        onClick={() => status.refetch()}
-        className="text-xs font-semibold text-[#0071e3] hover:underline"
-      >
-        Testar conexão
-      </button>
-    </span>
+    <div className="flex flex-col items-end gap-1">
+      <div className="inline-flex flex-wrap items-center gap-2">
+        {data.instance && (
+          <span className="rounded-full bg-[#f5f5f7] px-2.5 py-1 text-[11px] font-medium text-[#6e6e73]">
+            instância: <code className="font-semibold text-[#1d1d1f]">{data.instance}</code>
+          </span>
+        )}
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+            data.connected ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
+          }`}
+        >
+          {data.connected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+          {data.connected ? "WhatsApp conectado" : `Desconectado (${data.state})`}
+        </span>
+        <button
+          type="button"
+          onClick={() => status.refetch()}
+          className="text-xs font-semibold text-[#0071e3] hover:underline"
+        >
+          Testar conexão
+        </button>
+      </div>
+      {data.error && (
+        <p className="max-w-md text-right text-[11px] font-medium text-red-700">{data.error}</p>
+      )}
+    </div>
   );
 }
 

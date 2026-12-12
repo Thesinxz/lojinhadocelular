@@ -13,13 +13,28 @@ function displayMessageError(error: string): string {
   const body = error.match(/^HTTP \d+\s*:\s*(\{.*\})$/)?.[1];
   if (body) {
     try {
-      const parsed = JSON.parse(body) as { response?: { message?: { exists?: boolean }[] } };
-      if (parsed.response?.message?.some((item) => item.exists === false)) {
+      const parsed = JSON.parse(body) as {
+        response?: { message?: { exists?: boolean }[] | string };
+        message?: string;
+      };
+      if (Array.isArray(parsed.response?.message) && parsed.response.message.some((item) => item.exists === false)) {
         return "O WhatsApp não reconhece este número. Confira o DDD e o número cadastrado e tente enviar novamente.";
+      }
+      const msg =
+        typeof parsed.response?.message === "string"
+          ? parsed.response.message
+          : typeof parsed.message === "string"
+            ? parsed.message
+            : "";
+      if (/connection closed/i.test(msg)) {
+        return "A sessão do WhatsApp na Evolution API está fechada (Connection Closed). Confira se a instância configurada (EVOLUTION_INSTANCE) é a mesma que está conectada e reinicie ou reconecte a sessão na Evolution.";
       }
     } catch {
       // Mantém o erro original quando não for JSON válido.
     }
+  }
+  if (/connection closed/i.test(error)) {
+    return "A sessão do WhatsApp na Evolution API está fechada (Connection Closed). Confira se a instância configurada (EVOLUTION_INSTANCE) é a mesma que está conectada e reinicie ou reconecte a sessão na Evolution.";
   }
   return error;
 }

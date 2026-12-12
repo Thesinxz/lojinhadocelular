@@ -113,4 +113,51 @@ describe("admin.sendEvaluationMessage", () => {
     expect(result.ok).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("traduz Connection Closed para orientação clara e registra falha nos logs sem vazar a chave", async () => {
+    stubEvolution();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ status: 500, error: "Internal Server Error", response: { message: "Connection Closed" } }), {
+          status: 500,
+        }),
+      ),
+    );
+    const evaluation = seedEvaluationForTesting({ whatsapp: "67999990002" });
+    const result = await (await callerFor("dono")).admin.sendEvaluationMessage({ id: evaluation.id, text: "Oi" });
+    expect(result.ok).toBe(false);
+    expect(result.ok === false && result.error).toContain("Connection Closed");
+    expect(result.ok === false && result.error).toContain("EVOLUTION_INSTANCE");
+    expect(errorSpy).toHaveBeenCalledWith(
+      "[Evolution] Falha na requisição:",
+      expect.objectContaining({ instance: "matriz", status: 500 }),
+    );
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('"key"');
+    errorSpy.mockRestore();
+  });
+});
+
+describe("admin.evolutionStatus", () => {
+  it("retorna a instância configurada com connected=true quando state=open e false quando close", async () => {
+    stubEvolution();
+    const caller = await callerFor("dono");
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ instance: { state: "open" } }), { status: 200 })));
+    expect(await caller.admin.evolutionStatus()).toEqual({
+      configured: true,
+      instance: "matriz",
+      state: "open",
+      connected: true,
+    });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ instance: { state: "close" } }), { status: 200 })));
+    expect(await caller.admin.evolutionStatus()).toEqual({
+      configured: true,
+      instance: "matriz",
+      state: "close",
+      connected: false,
+    });
+  });
 });
