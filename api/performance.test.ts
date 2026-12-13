@@ -183,6 +183,9 @@ describe("Fase 1 — Performance, Cache de Borda & Hidratação", () => {
       expect(homeCc).toContain("must-revalidate");
       expect(homeCc).not.toContain("no-store");
       expect(homeRes.headers.get("pragma")).toBeNull();
+      const homeCdnCc = homeRes.headers.get("cloudflare-cdn-cache-control") ?? "";
+      expect(homeCdnCc).toContain("max-age=60");
+      expect(homeCdnCc).toContain("stale-while-revalidate=300");
 
       const adminRes = await app.request("https://lojinhadocelular.com/admin/produtos", {
         headers: { accept: "text/html", host: "lojinhadocelular.com" },
@@ -190,6 +193,7 @@ describe("Fase 1 — Performance, Cache de Borda & Hidratação", () => {
       expect(adminRes.status).toBe(200);
       const adminCc = adminRes.headers.get("cache-control") ?? "";
       expect(adminCc).toContain("no-store");
+      expect(adminRes.headers.get("cloudflare-cdn-cache-control")).toBeNull();
       const adminHtml = await adminRes.text();
       expect(adminHtml).not.toContain("__INITIAL_DATA__");
     });

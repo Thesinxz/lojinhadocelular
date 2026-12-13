@@ -816,6 +816,9 @@ export async function renderEnrichedHtml(c: Context): Promise<Response> {
   } else {
     // Permite Back-Forward Cache (bfcache) no mobile mantendo revalidação direta na borda/navegação
     c.header("Cache-Control", "public, no-cache, must-revalidate");
+    if (!isTvRoute) {
+      c.header("Cloudflare-CDN-Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+    }
   }
 
   return c.html(content, httpStatus);
