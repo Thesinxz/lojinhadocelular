@@ -456,15 +456,40 @@ describe("Gestão Celular ERP Adapter", () => {
       expect(adaptedAmbas?.stockGuiaLopes).toBe(1);
     });
 
-    it("deve DESCARTAR modelos inexistentes / fictícios de teste do ERP como iPhone 17+", () => {
-      const fakeIphone17: ErpRawProduct = {
-        id: "fake-17",
-        name: "CEL IPHONE 17 PRO MAX SILVER 256GB",
-        price: 7219,
-        stock: 1,
-        stocks: [{ unit_id: "71e3305a-b48b-4026-b953-7bdd3217648b", available: 1 }],
+    it("deve aceitar modelos atuais das linhas iPhone 17 e iPhone 18 em estoque no ERP", () => {
+      const matrizId = "dd89c64c-5188-4f14-a32b-a915e8e3b9b3";
+      const iphone17: ErpRawProduct = {
+        id: "erp-17-pm",
+        name: "IPHONE 17 PRO MAX 256GB",
+        condition: "USED",
+        brand: "Apple",
+        storage_capacity: "256GB",
+        price: 6300,
+        stocks: [{ unit_id: matrizId, available_quantity: 1 }],
       };
-      expect(adaptErpProduct(fakeIphone17)).toBeNull();
+      const iphone18: ErpRawProduct = {
+        id: "erp-18-pm",
+        name: "iPhone 18 Pro Max 256GB",
+        condition: "NEW",
+        brand: "Apple",
+        color: "Glacier",
+        storage_capacity: "256GB",
+        price: 8799.99,
+        stocks: [{ unit_id: matrizId, available_quantity: 1 }],
+      };
+
+      const adapted17 = adaptErpProduct(iphone17, "all");
+      expect(adapted17).not.toBeNull();
+      expect(adapted17?.category).toBe("iphone_seminovo");
+      expect(adapted17?.variants[0].priceCash).toBe(630000);
+
+      const adapted18 = adaptErpProduct(iphone18, "all");
+      expect(adapted18).not.toBeNull();
+      expect(adapted18?.category).toBe("iphone_lacrado");
+      expect(adapted18?.condition).toBe("lacrado");
+      expect(adapted18?.variants[0].color).toBe("Glacier");
+      expect(adapted18?.variants[0].priceCash).toBe(879999);
+      expect(adapted18?.imageUrl).toBe("/images/iphones/iphone-18-pro-max-glacier.webp");
     });
   });
 

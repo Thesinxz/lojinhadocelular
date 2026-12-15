@@ -132,7 +132,7 @@ export function inferBrandAndCategory(
     n.includes("iphone") ||
     n.includes("ipad") ||
     n.includes("apple watch") ||
-    /\b(11|12|13|14|15|16)\s*(pro\s*max|pro|plus|mini|e)?\b/i.test(n) ||
+    /\b(11|12|13|14|15|16|17|18)\s*(pro\s*max|pro|plus|mini|air|duo|e)?\b/i.test(n) ||
     /\b(xr|xs\s*max|xs)\b/i.test(n) ||
     n.includes("pro max") ||
     n.includes("titanio") ||
@@ -192,6 +192,12 @@ export function extractStorageFromName(name: string): string {
 
 export function extractColorFromName(name: string): string {
   const n = name.toLowerCase();
+  if (n.includes("cosmic orange")) return "Cosmic Orange";
+  if (n.includes("deep blue")) return "Deep Blue";
+  if (n.includes("glacier")) return "Glacier";
+  if (n.includes("burgundy")) return "Burgundy";
+  if (n.includes("starwhite")) return "Starwhite";
+  if (n.includes("nightsky")) return "Nightsky";
   if (n.includes("titanio deserto") || n.includes("desert titanium") || n.includes("deserto")) return "Titânio Deserto";
   if (n.includes("titanio natural") || n.includes("natural titanium")) return "Titânio Natural";
   if (n.includes("titanio preto") || n.includes("black titanium")) return "Titânio Preto";
@@ -288,12 +294,6 @@ export function adaptErpProduct(raw: ErpRawProduct, unitFilter = env.erpUnitId):
   }
 
   const name = (raw.name || raw.nome || raw.model || raw.modelo || raw.title || "Celular").trim();
-
-  // Filtra modelos fictícios / de teste cadastrados no ERP (ex: iPhone 17 que ainda não existe no mercado)
-  const isUnreleasedModel = /\biphone\s*(1[7-9]|[2-9]\d)\b/i.test(name);
-  if (isUnreleasedModel) {
-    return null;
-  }
 
   // Filtra peças de reposição da assistência técnica (como frontais, telas avulsas, conectores)
   const lowerName = name.toLowerCase();
